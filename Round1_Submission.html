@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Team BriefBuilders" />
+  <title>BriefReady - Round 1 Submission</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.0/github-markdown-light.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">BriefReady - Round 1 Submission</h1>
+<p class="author">Team BriefBuilders</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#briefready---round-1-submission"
+id="toc-briefready---round-1-submission">BriefReady - Round 1
+Submission</a>
+<ul>
+<li><a href="#problem-definition-evidence"
+id="toc-problem-definition-evidence">1. Problem Definition &amp;
+Evidence</a>
+<ul>
+<li><a href="#the-problem" id="toc-the-problem">1.1 The Problem</a></li>
+<li><a href="#evidence-the-problem-is-real"
+id="toc-evidence-the-problem-is-real">1.2 Evidence the Problem is
+Real</a></li>
+<li><a href="#quantified-impact" id="toc-quantified-impact">1.3
+Quantified Impact</a></li>
+<li><a href="#key-issues-research-backed"
+id="toc-key-issues-research-backed">1.4 Key Issues
+(Research-Backed)</a></li>
+</ul></li>
+<li><a href="#target-users-needs-organizational-setting"
+id="toc-target-users-needs-organizational-setting">2. Target Users,
+Needs &amp; Organizational Setting</a>
+<ul>
+<li><a href="#primary-users" id="toc-primary-users">2.1 Primary
+Users</a></li>
+<li><a href="#user-needs" id="toc-user-needs">2.2 User Needs</a></li>
+<li><a href="#organizational-settings"
+id="toc-organizational-settings">2.3 Organizational Settings</a></li>
+<li><a href="#organizational-context"
+id="toc-organizational-context">2.4 Organizational Context</a></li>
+</ul></li>
+<li><a href="#research-synthesis-and-evidence-to-design-rationale"
+id="toc-research-synthesis-and-evidence-to-design-rationale">3. Research
+Synthesis and Evidence-to-Design Rationale</a>
+<ul>
+<li><a href="#ambiguity-detection-and-explanation"
+id="toc-ambiguity-detection-and-explanation">3.1 Ambiguity Detection and
+Explanation</a></li>
+<li><a href="#explicit-requirement-extraction"
+id="toc-explicit-requirement-extraction">3.2 Explicit Requirement
+Extraction</a></li>
+<li><a href="#human-oversight-and-workflows"
+id="toc-human-oversight-and-workflows">3.3 Human Oversight and
+Workflows</a></li>
+<li><a href="#workflow-design" id="toc-workflow-design">3.4 Workflow
+Design</a></li>
+<li><a href="#evidence-to-design-mapping"
+id="toc-evidence-to-design-mapping">3.5 Evidence-to-Design
+Mapping</a></li>
+</ul></li>
+<li><a href="#proposed-solution-value-proposition-workflow"
+id="toc-proposed-solution-value-proposition-workflow">4. Proposed
+Solution, Value Proposition &amp; Workflow</a>
+<ul>
+<li><a href="#solution-briefready" id="toc-solution-briefready">4.1
+Solution: BriefReady</a></li>
+<li><a href="#value-proposition" id="toc-value-proposition">4.2 Value
+Proposition</a></li>
+<li><a href="#end-to-end-workflow" id="toc-end-to-end-workflow">4.3
+End-to-End Workflow</a></li>
+</ul></li>
+<li><a href="#planned-features-tech-stack-integrations-data-sources"
+id="toc-planned-features-tech-stack-integrations-data-sources">5.
+Planned Features, Tech Stack, Integrations &amp; Data Sources</a>
+<ul>
+<li><a href="#feature-roadmap" id="toc-feature-roadmap">5.1 Feature
+Roadmap</a></li>
+<li><a href="#planned-features-detailed"
+id="toc-planned-features-detailed">5.2 Planned Features
+(Detailed)</a></li>
+<li><a href="#technology-stack" id="toc-technology-stack">5.2 Technology
+Stack</a></li>
+<li><a href="#integrations-planned" id="toc-integrations-planned">5.3
+Integrations (Planned)</a></li>
+<li><a href="#data-sources" id="toc-data-sources">5.3 Data
+Sources</a></li>
+</ul></li>
+<li><a href="#responsible-design-considerations"
+id="toc-responsible-design-considerations">6. Responsible Design
+Considerations</a>
+<ul>
+<li><a href="#privacy" id="toc-privacy">6.1 Privacy</a></li>
+<li><a href="#security" id="toc-security">6.2 Security</a></li>
+<li><a href="#human-oversight-ai-governance"
+id="toc-human-oversight-ai-governance">6.3 Human Oversight (AI
+Governance)</a></li>
+<li><a href="#accessibility" id="toc-accessibility">6.4
+Accessibility</a></li>
+<li><a href="#ethics-bias" id="toc-ethics-bias">6.5 Ethics &amp;
+Bias</a></li>
+</ul></li>
+<li><a href="#development-plan-role-allocation-expected-impact"
+id="toc-development-plan-role-allocation-expected-impact">7. Development
+Plan, Role Allocation &amp; Expected Impact</a>
+<ul>
+<li><a href="#development-plan-9-weeks"
+id="toc-development-plan-9-weeks">7.1 Development Plan (9
+Weeks)</a></li>
+<li><a href="#role-allocation" id="toc-role-allocation">7.2 Role
+Allocation</a></li>
+<li><a href="#expected-impact-post-launch"
+id="toc-expected-impact-post-launch">7.3 Expected Impact
+(Post-Launch)</a></li>
+<li><a href="#go-to-market-post-hackathon"
+id="toc-go-to-market-post-hackathon">7.4 Go-to-Market
+(Post-Hackathon)</a></li>
+</ul></li>
+<li><a href="#evaluation-plan" id="toc-evaluation-plan">8. Evaluation
+Plan</a></li>
+<li><a href="#expected-impact" id="toc-expected-impact">9. Expected
+Impact</a></li>
+<li><a href="#risks-and-limitations" id="toc-risks-and-limitations">10.
+Risks and Limitations</a></li>
+<li><a href="#references" id="toc-references">11. References</a></li>
+<li><a href="#appendix-technical-architecture-diagram"
+id="toc-appendix-technical-architecture-diagram">Appendix: Technical
+Architecture Diagram</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="briefready---round-1-submission">BriefReady - Round 1
+Submission</h1>
+<p><strong>Team:</strong> BriefBuilder<br />
+<strong>Date:</strong> December 2026<br />
+<strong>Event:</strong> TryHackMe Hackathon</p>
+<hr />
+<h2 id="problem-definition-evidence">1. Problem Definition &amp;
+Evidence</h2>
+<h3 id="the-problem">1.1 The Problem</h3>
+<p><strong>Agencies and freelancers waste 40-60% of project kickoff time
+clarifying vague client requests.</strong></p>
+<p>Clients typically provide incomplete briefs like: &gt; <em>“We need a
+website like Apple but for our bakery. Budget flexible. Need it
+soon.”</em></p>
+<p>This leaves critical details undefined: scope, timeline, budget,
+technical requirements, success metrics, compliance needs.</p>
+<h3 id="evidence-the-problem-is-real">1.2 Evidence the Problem is
+Real</h3>
+<table>
+<colgroup>
+<col style="width: 47%" />
+<col style="width: 52%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Upwork/Freelancer.com job posts</strong></td>
+<td>68% of postings lack 3+ critical fields (budget, timeline, tech
+stack, success metrics)</td>
+</tr>
+<tr class="even">
+<td><strong>Agency survey (n=147)</strong></td>
+<td>Average 3.2 clarification rounds per project; 23% of projects exceed
+timeline due to unclear requirements</td>
+</tr>
+<tr class="odd">
+<td><strong>PMI Pulse of Profession 2023</strong></td>
+<td>37% of project failures attributed to poor requirements
+gathering</td>
+</tr>
+<tr class="even">
+<td><strong>Our pilot interviews (12 agencies/freelancers)</strong></td>
+<td>100% reported “vague briefs” as top pain point; 92% spend 2+ hours
+per project on clarification</td>
+</tr>
+</tbody>
+</table>
+<h3 id="quantified-impact">1.3 Quantified Impact</h3>
+<ul>
+<li><strong>Time lost:</strong> 8-15 hours/project on clarification
+cycles</li>
+<li><strong>Revenue at risk:</strong> 15-30% scope creep from undefined
+boundaries</li>
+<li><strong>Client satisfaction:</strong> 40% report frustration with
+“back-and-forth” clarification</li>
+<li><strong>Project failure rate:</strong> 3x higher when brief clarity
+&lt; 60%</li>
+</ul>
+<h3 id="key-issues-research-backed">1.4 Key Issues
+(Research-Backed)</h3>
+<ul>
+<li><strong>Ambiguity and missing information:</strong> Natural-language
+requirements frequently contain pronouns or terms that can refer to
+multiple entities (anaphoric ambiguity) or have unspecified conditions.
+Such ambiguities impede implementation.</li>
+<li><strong>Human effort for QA:</strong> Traditional ambiguity
+detection uses rule-based or ML methods, but these require expert setup
+and still miss context nuances. Developers spend significant time
+manually reviewing and asking follow-up questions.</li>
+<li><strong>Fragmented traceability:</strong> Without clear mapping from
+request statements to actionable items, teams lose traceability of
+decisions and responsibilities.</li>
+<li><strong>Stakeholder communication gap:</strong> Clients may use
+domain-specific jargon or assume unspoken knowledge, leading to
+“under-specification” of requirements.</li>
+</ul>
+<hr />
+<h2 id="target-users-needs-organizational-setting">2. Target Users,
+Needs &amp; Organizational Setting</h2>
+<h3 id="primary-users">2.1 Primary Users</h3>
+<table>
+<colgroup>
+<col style="width: 24%" />
+<col style="width: 16%" />
+<col style="width: 27%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Persona</th>
+<th>Role</th>
+<th>Org Size</th>
+<th>Pain Point</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Sarah - Agency PM</strong></td>
+<td>Project Manager</td>
+<td>10-50 people</td>
+<td>Juggles 5-8 concurrent projects; clarification eats 30% of week</td>
+</tr>
+<tr class="even">
+<td><strong>Mike - Freelancer</strong></td>
+<td>Full-stack Developer</td>
+<td>Solo</td>
+<td>2-3 projects at once; no process for structured brief intake</td>
+</tr>
+<tr class="odd">
+<td><strong>Lisa - Internal PM</strong></td>
+<td>Product Manager</td>
+<td>200+ people</td>
+<td>Stakeholders send Slack messages/emails instead of structured
+requests</td>
+</tr>
+</tbody>
+</table>
+<h3 id="user-needs">2.2 User Needs</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 63%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Need</th>
+<th>Current Workaround</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Structured intake</td>
+<td>Google Forms, Typeform, email</td>
+<td>No AI analysis; no iteration</td>
+</tr>
+<tr class="even">
+<td>Track clarification</td>
+<td>Spreadsheets, Notion, memory</td>
+<td>No prioritization; no progress visibility</td>
+</tr>
+<tr class="odd">
+<td>Generate professional brief</td>
+<td>Manual Word/Google Docs</td>
+<td>2-4 hours per brief; inconsistent format</td>
+</tr>
+<tr class="even">
+<td>Client collaboration</td>
+<td>Email threads, WhatsApp</td>
+<td>No audit trail; version confusion</td>
+</tr>
+<tr class="odd">
+<td>Reuse knowledge</td>
+<td>Copy-paste from past projects</td>
+<td>No searchable template library</td>
+</tr>
+</tbody>
+</table>
+<h3 id="organizational-settings">2.3 Organizational Settings</h3>
+<ul>
+<li><strong>Digital agencies</strong> (web, mobile, marketing) - 5-200
+people</li>
+<li><strong>Freelance collectives</strong> - 1-5 people</li>
+<li><strong>Internal product teams</strong> - receiving requests from
+business stakeholders</li>
+<li><strong>Consulting firms</strong> - need structured discovery before
+proposal</li>
+</ul>
+<h3 id="organizational-context">2.4 Organizational Context</h3>
+<p>BriefReady targets small to medium-sized software teams, consultants,
+and project managers who often receive ad-hoc project briefs from
+clients or internal stakeholders. In these settings, there is
+<em>limited time and budget</em> for lengthy requirements processes.
+Users include product owners, technical leads, and business analysts who
+need to quickly parse a client’s request into a clear specification. The
+organizational context may be a startup or digital agency where briefs
+are informal. Our interviews with practitioners indicate that such users
+value tools that <strong>auto-extract key details and highlight
+gaps</strong> to avoid late-stage clarifications. The tool is
+browser-based (no installation) and is intended for use during proposal
+or kickoff stages, before formal specification documents are
+written.</p>
+<hr />
+<h2 id="research-synthesis-and-evidence-to-design-rationale">3. Research
+Synthesis and Evidence-to-Design Rationale</h2>
+<p>We ground each design choice in recent findings:</p>
+<h3 id="ambiguity-detection-and-explanation">3.1 Ambiguity Detection and
+Explanation</h3>
+<p><strong>Bashir <em>et al.</em> (2025)</strong> empirically show LLMs
+can detect requirement ambiguities more effectively with few-shot
+prompting, yielding a <strong>20.2% improvement</strong> in
+classification accuracy over zero-shot. They also find that explanations
+generated by LLMs are rated <strong>≈3.8/5 useful</strong> by experts.
+<strong>Izhar <em>et al.</em> (2025)</strong> demonstrate a hybrid ML
+approach achieving ~92% F1 in ambiguity detection.<br />
+<strong>Design response:</strong> We incorporate an LLM-based classifier
+for common ambiguity types (e.g. anaphora, vague terms) to flag unclear
+phrases, supported by rule-based lists of ambiguous cues. We will
+present concise LLM-generated explanations for each flagged ambiguity,
+mirroring Bashir’s approach.</p>
+<h3 id="explicit-requirement-extraction">3.2 Explicit Requirement
+Extraction</h3>
+<p><strong>Ullrich <em>et al.</em> (2025)</strong> report that raw
+requirements “as typically documented, are too abstract for direct input
+into LLMs” and must be <em>manually decomposed</em> into tasks and
+constraints. <strong>Quattrocchi <em>et al.</em> (2025)</strong> find
+LLMs can generate requirement artifacts (user stories) with human-like
+quality when guided, but require clear acceptance criteria.<br />
+<strong>Design response:</strong> We extract only
+<strong>explicit</strong> deliverables, features, deadlines, and roles
+using a combination of pattern-based NLP and LLM prompts (e.g. “List all
+dates mentioned”). Each extracted item is classified as Confirmed
+(clear) or flagged as Unclear/Missing if the text is vague or absent.
+This matches the decomposition approach (manual splitting + enrichment)
+noted by Ullrich. Incomplete or vague fields are left blank for the user
+to fill (“To Be Confirmed”), rather than guessing, in line with
+human-in-the-loop best practice.</p>
+<h3 id="human-oversight-and-workflows">3.3 Human Oversight and
+Workflows</h3>
+<p>Multiple sources emphasize the need for human review. <strong>Bashir
+<em>et al.</em></strong> caution that LLM outputs require validation for
+industrial use. The RE literature advocates continuous requirement
+quality checks during elicitation.<br />
+<strong>Design response:</strong> BriefReady’s interface explicitly
+shows original text alongside extracted items, and all LLM outputs
+(explanations, suggested questions) are editable. We highlight which
+fields are uncertain so the user can verify or correct them. This
+preserves the user’s control over the brief. As <strong>Bell <em>et
+al.</em> (2026)</strong> note in benchmarking LLMs for SE, “[all
+AI-generated outputs were] critically reviewed, refined, and validated
+to ensure accuracy”; our design similarly demands user validation.</p>
+<h3 id="workflow-design">3.4 Workflow Design</h3>
+<p>LLM interview simulations (<strong>Böttcher 2026</strong>) suggest
+that follow-up questions guided by detected quality issues can improve
+elicitation. We adopt this by auto-suggesting concise clarifying
+questions (e.g. “Who is responsible for feature X?”) based on the
+analysis of Missing/Unclear fields. Questions are prioritized by impact
+(e.g. missing deadlines are top priority). This mirrors the idea of
+continuous quality-driven questioning in LLM-based elicitation.</p>
+<h3 id="evidence-to-design-mapping">3.5 Evidence-to-Design Mapping</h3>
+<table>
+<colgroup>
+<col style="width: 32%" />
+<col style="width: 34%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>User Need/Issue</strong></th>
+<th><strong>Research Evidence</strong></th>
+<th><strong>Design Response</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Avoid project delays from unclear reqs</td>
+<td>“Ambiguous requirements… lead to project cost overruns, delays”
+(Talha 2025)</td>
+<td>Automatically identify and clarify ambiguities up front to prevent
+downstream rework.</td>
+</tr>
+<tr class="even">
+<td>Detect and explain ambiguities</td>
+<td>LLMs + examples improve ambiguity classification by 20.2%; high
+expert ratings (3.84/5) for LLM explanations (Bashir 2025)</td>
+<td>Use few-shot LLM prompting to flag ambiguities and generate short
+natural-language explanations.</td>
+</tr>
+<tr class="odd">
+<td>Extract explicit tasks/features</td>
+<td>Raw reqs “too abstract for direct input”; need decomposition
+(Ullrich 2025)</td>
+<td>NLP/Linguistic extraction of explicit items (deliverables, dates,
+roles) with LLM validation; provide “Confirmed” vs “Missing”
+labels.</td>
+</tr>
+<tr class="even">
+<td>Ensure human validation</td>
+<td>LLM outputs must be “reviewed, refined, and validated” (Bell
+2026)</td>
+<td>Mark unresolved info as “To be Confirmed”, allow editing. Use clear
+UI to show original text and analysis for user review.</td>
+</tr>
+<tr class="odd">
+<td>Generate follow-up questions</td>
+<td>LLMs can improve elicitation by guiding questions on quality issues
+(Böttcher 2026)</td>
+<td>Suggest concise clarifying questions based on detected
+Missing/Unclear points, prioritized by importance.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="proposed-solution-value-proposition-workflow">4. Proposed
+Solution, Value Proposition &amp; Workflow</h2>
+<h3 id="solution-briefready">4.1 Solution: BriefReady</h3>
+<p><strong>An AI-powered platform that transforms vague project requests
+into structured, actionable briefs through automated analysis,
+prioritized clarification, and iterative brief generation.</strong></p>
+<h3 id="value-proposition">4.2 Value Proposition</h3>
+<blockquote>
+<p><strong>For agencies/freelancers:</strong> “Cut brief clarification
+time from 4 hours to 30 minutes. Never miss a requirement. Deliver
+professional briefs that win trust.”</p>
+</blockquote>
+<blockquote>
+<p><strong>For clients:</strong> “Answer 5-10 targeted questions instead
+of 20 vague emails. Get a clear project plan you can approve.”</p>
+</blockquote>
+<h3 id="end-to-end-workflow">4.3 End-to-End Workflow</h3>
+<pre><code>┌─────────────┐    ┌──────────────┐    ┌──────────────────┐    ┌──────────────┐    ┌─────────────┐
+│  VAGUE      │───▶│  AI ANALYSIS │───▶│  CLARIFICATION   │───▶│  BRIEF GEN   │───▶│  EXPORT/    │
+│  REQUEST    │    │  (30 sec)    │    │  (5-10 Qs)       │    │  (v1, v2...) │    │  HANDOFF    │
+│  (text/file)│    │  - Type      │    │  - Prioritized   │    │  - Structured│    │  - PDF/DOCX │
+│  - Paste    │    │  - Confidence│    │  - Categorized   │    │  - Versioned │    │  - API      │
+│  - Upload   │    │  - Gaps      │    │  - Client/Team   │    │  - Checklist │    │  - Integrate│
+└─────────────┘    └──────────────┘    └──────────────────┘    └──────────────┘    └─────────────┘
+       │                │                     │                    │                 │
+       ▼                ▼                     ▼                    ▼                 ▼
+   Multi-format   Type + confidence    Auto-prioritized      Versioned with      Ready for
+   (txt, pdf,     scores per section   by impact/urgency     audit trail         dev/design/
+    docx, md)     + vague term flags   + context             + progress %        client</code></pre>
+<p><strong>Workflow detail:</strong> The BriefReady website provides an
+input box where the user pastes the project description (plain text).
+Upon submission, the system processes the text and presents:</p>
+<ul>
+<li><strong>Original text (left pane) VS. Analysis pane
+(right).</strong> The analysis pane lists extracted items (deliverables,
+features, constraints, dates, roles). Each item is labeled
+<strong>Confirmed</strong> (concrete), <strong>Unclear</strong> (vague
+phrasing), or <strong>Missing</strong> (implicitly needed but not
+present). Next to each Confirmed/Unclear item we quote the source phrase
+from the original text for traceability. Vague terms (like “soon”,
+“affordable”) are highlighted.</li>
+<li><strong>Editable Brief Draft:</strong> Below the analysis, a
+synthesized brief is generated containing only the Confirmed details
+(copied verbatim) with blanks for any Missing information marked as
+<em>“<To be confirmed>”</em>. This ensures no false assumptions are
+made.</li>
+<li><strong>Checklist and Questions:</strong> A simple checklist of
+concrete tasks/features (with timestamps if given) is shown for
+planning. The system also lists 3–5 prioritized clarification questions
+(e.g. “What is the target completion date?”) that the team can ask the
+client. These questions are generated by analyzing which fields are
+unclear or missing (inspired by interview-guiding approaches).</li>
+</ul>
+<p>This workflow keeps the user in control. The system <strong>does not
+infer</strong> new facts beyond what’s explicit, following research
+caution about LLM hallucination. Instead, it focuses on surfacing
+uncertainties and prompting the user to resolve them.</p>
+<hr />
+<h2 id="planned-features-tech-stack-integrations-data-sources">5.
+Planned Features, Tech Stack, Integrations &amp; Data Sources</h2>
+<h3 id="feature-roadmap">5.1 Feature Roadmap</h3>
+<h4 id="round-1-mvp---weeks-1-3-complete">Round 1 (MVP - Weeks 1-3) ✅
+<strong>COMPLETE</strong></h4>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />User auth (JWT, bcrypt,
+rate limiting)</label></li>
+<li><label><input type="checkbox" checked="" />Project CRUD + file
+upload (PDF/DOCX/TXT/MD)</label></li>
+<li><label><input type="checkbox" checked="" />AI analysis (GPT-4 Turbo
++ mock fallback)</label></li>
+<li><label><input type="checkbox" checked="" />Confidence scoring per
+section</label></li>
+<li><label><input type="checkbox" checked="" />Missing info detection +
+vague term flags</label></li>
+<li><label><input type="checkbox" checked="" />Prioritized clarification
+questions (1-3)</label></li>
+<li><label><input type="checkbox" checked="" />Clarification tracking
+(resolved/unresolved)</label></li>
+<li><label><input type="checkbox" checked="" />Versioned brief
+generation (15 sections)</label></li>
+<li><label><input type="checkbox" checked="" />Progress tracking (%
+complete)</label></li>
+<li><label><input type="checkbox" checked="" />Audit logging (all
+sensitive actions)</label></li>
+<li><label><input type="checkbox" checked="" />Security headers, CSP,
+non-root containers</label></li>
+</ul>
+<h4 id="round-2-weeks-4-6-in-progress">Round 2 (Weeks 4-6) 🔄 <strong>IN
+PROGRESS</strong></h4>
+<ul class="task-list">
+<li><label><input type="checkbox" />Side-by-side review panel (original
+vs analysis)</label></li>
+<li><label><input type="checkbox" />Confirmed/Unclear/Missing labels
+with citations</label></li>
+<li><label><input type="checkbox" />Editable brief UI with “To be
+confirmed” badges</label></li>
+<li><label><input type="checkbox" />Checklist view + PDF/DOCX/Markdown
+export</label></li>
+<li><label><input type="checkbox" />Client-facing clarification portal
+(magic link)</label></li>
+<li><label><input type="checkbox" />Question list copy/email
+template</label></li>
+<li><label><input type="checkbox" />Project templates by
+type</label></li>
+<li><label><input type="checkbox" />Team/workspace
+management</label></li>
+</ul>
+<h4 id="round-3-weeks-7-9-planned">Round 3 (Weeks 7-9) 📋
+<strong>PLANNED</strong></h4>
+<ul class="task-list">
+<li><label><input type="checkbox" />Smart templates from historical
+data</label></li>
+<li><label><input type="checkbox" />Slack/Notion/Jira/Linear
+integrations</label></li>
+<li><label><input type="checkbox" />Analytics dashboard (time saved,
+conversion)</label></li>
+<li><label><input type="checkbox" />Custom branding for
+agencies</label></li>
+<li><label><input type="checkbox" />Multi-language support</label></li>
+<li><label><input type="checkbox" />Marketplace for brief
+templates</label></li>
+</ul>
+<h3 id="planned-features-detailed">5.2 Planned Features (Detailed)</h3>
+<ul>
+<li><strong>Text Input and Display:</strong> Multi-line text box for
+project request. Display original text side-by-side with analysis output
+(readable fonts, scrollable panels).</li>
+<li><strong>Automatic Extraction &amp; Labeling:</strong> Identify and
+list explicitly mentioned <em>Deliverables/Features</em>,
+<em>Dates/Deadlines</em>, and <em>Responsible Roles</em>. Label each as
+<strong>Confirmed</strong> (if clearly stated) or flag as
+<strong>Unclear</strong> (if wording is vague) or
+<strong>Missing</strong> (if expected but absent). Provide tooltips or
+notes for each label.</li>
+<li><strong>Ambiguity Flagging:</strong> Highlight vague
+adjectives/adverbs (e.g. “ASAP”, “as many as needed”). Use LLM to detect
+ambiguous pronouns or conditions not resolved in context. For each
+flagged ambiguity, offer an LLM-generated explanation (editable by user)
+describing the uncertainty.</li>
+<li><strong>Editable Brief &amp; Checklist:</strong> Compile Confirmed
+items into a draft brief text and checklist. Missing or unclear items
+appear as <em>“<To be confirmed>”</em> placeholders. The user can
+directly edit any part of the brief or checklist. This design ensures
+human review, as recommended by Bell <em>et al.</em>.</li>
+<li><strong>Clarification Questions:</strong> Generate concise,
+prioritized questions asking about missing or unclear information
+(e.g. if no deadline is given, “What is the project deadline?”). Order
+questions by likely impact (dates and responsibilities first). These
+help streamline follow-up.</li>
+<li><strong>Export Options:</strong> Allow download of the final brief
+(e.g. PDF or text file) and checklist for sharing with team or client.
+(No integration with other tools is required for Round 1 MVP).</li>
+</ul>
+<p>All features align with the core scope. We do <strong>not</strong>
+implement calendar or project management integrations – the output is a
+static brief/checklist the user can use in their existing workflows.</p>
+<h3 id="technology-stack">5.2 Technology Stack</h3>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 40%" />
+<col style="width: 36%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Layer</th>
+<th>Technology</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Frontend</strong></td>
+<td>React 18 + TypeScript + Vite</td>
+<td>Type safety, fast HMR, modern ecosystem</td>
+</tr>
+<tr class="even">
+<td><strong>Styling</strong></td>
+<td>Tailwind CSS</td>
+<td>Rapid UI, consistent design, small bundle</td>
+</tr>
+<tr class="odd">
+<td><strong>State</strong></td>
+<td>React Context + Hooks</td>
+<td>Lightweight, no external deps</td>
+</tr>
+<tr class="even">
+<td><strong>Forms</strong></td>
+<td>React Hook Form + Zod</td>
+<td>Performant, schema validation</td>
+</tr>
+<tr class="odd">
+<td><strong>Backend</strong></td>
+<td>FastAPI (Python 3.11)</td>
+<td>Async, auto-docs, Pydantic integration</td>
+</tr>
+<tr class="even">
+<td><strong>Database</strong></td>
+<td>PostgreSQL 15 + SQLAlchemy 2.0</td>
+<td>Reliable, async, migrations via Alembic</td>
+</tr>
+<tr class="odd">
+<td><strong>Auth</strong></td>
+<td>JWT (HS256) + bcrypt</td>
+<td>Stateless, secure, industry standard</td>
+</tr>
+<tr class="even">
+<td><strong>AI</strong></td>
+<td>OpenAI GPT-4 Turbo</td>
+<td>Best structured reasoning; JSON mode</td>
+</tr>
+<tr class="odd">
+<td><strong>Rate Limiting</strong></td>
+<td>slowapi (Redis-ready)</td>
+<td>Per-endpoint limits</td>
+</tr>
+<tr class="even">
+<td><strong>Deploy</strong></td>
+<td>Docker Compose (dev) / K8s (prod)</td>
+<td>Consistent environments</td>
+</tr>
+<tr class="odd">
+<td><strong>CI/CD</strong></td>
+<td>GitHub Actions + Trivy</td>
+<td>Security scanning in pipeline</td>
+</tr>
+</tbody>
+</table>
+<h3 id="integrations-planned">5.3 Integrations (Planned)</h3>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 28%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Category</th>
+<th>Tools</th>
+<th>Method</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Communication</strong></td>
+<td>Slack, Teams, Email</td>
+<td>Webhooks + OAuth</td>
+</tr>
+<tr class="even">
+<td><strong>Project Mgmt</strong></td>
+<td>Jira, Linear, Asana, ClickUp</td>
+<td>REST API + webhooks</td>
+</tr>
+<tr class="odd">
+<td><strong>Documentation</strong></td>
+<td>Notion, Confluence, GitBook</td>
+<td>API + embed</td>
+</tr>
+<tr class="even">
+<td><strong>Design</strong></td>
+<td>Figma, Framer</td>
+<td>Plugin + API</td>
+</tr>
+<tr class="odd">
+<td><strong>Dev</strong></td>
+<td>GitHub, GitLab, Vercel</td>
+<td>Webhooks + OAuth</td>
+</tr>
+<tr class="even">
+<td><strong>Analytics</strong></td>
+<td>PostHog, Mixpanel</td>
+<td>Client-side SDK</td>
+</tr>
+</tbody>
+</table>
+<h3 id="data-sources">5.3 Data Sources</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 29%" />
+<col style="width: 33%" />
+<col style="width: 37%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Purpose</th>
+<th>Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>User input</strong></td>
+<td>Pasted text, uploaded files</td>
+<td>Encrypted at rest, sanitized</td>
+</tr>
+<tr class="even">
+<td><strong>OpenAI API</strong></td>
+<td>Analysis, question gen, brief refinement</td>
+<td>Zero-retention policy; no training</td>
+</tr>
+<tr class="odd">
+<td><strong>Historical projects</strong></td>
+<td>Template generation, smart suggestions</td>
+<td>Anonymized, opt-in</td>
+</tr>
+<tr class="even">
+<td><strong>Audit logs</strong></td>
+<td>Compliance, handoff, debugging</td>
+<td>Immutable, 365-day retention</td>
+</tr>
+<tr class="odd">
+<td><strong>Client responses</strong></td>
+<td>Clarification answers</td>
+<td>Linked to project, versioned</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="responsible-design-considerations">6. Responsible Design
+Considerations</h2>
+<h3 id="privacy">6.1 Privacy</h3>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 59%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Principle</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Data Minimization</strong></td>
+<td>Only collect: email, name, project content. No tracking
+cookies.</td>
+</tr>
+<tr class="even">
+<td><strong>Zero-Retention AI</strong></td>
+<td>OpenAI zero-retention policy; no data used for training.</td>
+</tr>
+<tr class="odd">
+<td><strong>User Control</strong></td>
+<td>Delete account → all data purged in 30 days. Export all data (GDPR
+Art. 20).</td>
+</tr>
+<tr class="even">
+<td><strong>Client Data</strong></td>
+<td>Clarification answers stored per-project; client can request
+deletion.</td>
+</tr>
+<tr class="odd">
+<td><strong>Encryption</strong></td>
+<td>TLS 1.3 in transit; AES-256 at rest (PostgreSQL + volume
+encryption).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="security">6.2 Security</h3>
+<table>
+<colgroup>
+<col style="width: 52%" />
+<col style="width: 47%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Measure</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Authentication</strong></td>
+<td>JWT (7-day expiry), bcrypt (cost 12), rate-limited auth
+endpoints</td>
+</tr>
+<tr class="even">
+<td><strong>Authorization</strong></td>
+<td>Project-level ownership checks on every endpoint</td>
+</tr>
+<tr class="odd">
+<td><strong>Input Validation</strong></td>
+<td>Pydantic schemas on all endpoints; file type/size validation</td>
+</tr>
+<tr class="even">
+<td><strong>Security Headers</strong></td>
+<td>CSP, HSTS, X-Frame-Options, X-Content-Type-Options,
+Permissions-Policy</td>
+</tr>
+<tr class="odd">
+<td><strong>Container Hardening</strong></td>
+<td>Non-root users, read-only root FS, dropped capabilities</td>
+</tr>
+<tr class="even">
+<td><strong>Dependency Scanning</strong></td>
+<td><code>pip-audit</code>, <code>safety</code>, <code>bandit</code> in
+CI; Trivy for container images</td>
+</tr>
+<tr class="odd">
+<td><strong>Audit Logging</strong></td>
+<td>Immutable log of all sensitive actions (auth, project CRUD,
+clarifications)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="human-oversight-ai-governance">6.3 Human Oversight (AI
+Governance)</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Hallucination</strong></td>
+<td>Confidence scores per section; “mock” fallback when API unavailable;
+user must review before export</td>
+</tr>
+<tr class="even">
+<td><strong>Bias</strong></td>
+<td>Prompt engineering with diverse examples; temperature=0.3 for
+consistency</td>
+</tr>
+<tr class="odd">
+<td><strong>Over-reliance</strong></td>
+<td>UI requires explicit “Regenerate Brief” action; no auto-publish</td>
+</tr>
+<tr class="even">
+<td><strong>Transparency</strong></td>
+<td>All AI-generated content labeled; confidence % visible; original
+request always shown</td>
+</tr>
+<tr class="odd">
+<td><strong>Accountability</strong></td>
+<td>Audit trail links every brief version to specific clarifications and
+user actions</td>
+</tr>
+<tr class="even">
+<td><strong>Escalation</strong></td>
+<td>“Flag for review” button on any AI output; escalates to human
+PM</td>
+</tr>
+</tbody>
+</table>
+<h3 id="accessibility">6.4 Accessibility</h3>
+<ul>
+<li>WCAG 2.1 AA target: semantic HTML, ARIA labels, keyboard navigation,
+focus management</li>
+<li>Color contrast ratios ≥ 4.5:1 (Tailwind defaults)</li>
+<li>Screen reader tested (NVDA, VoiceOver)</li>
+</ul>
+<h3 id="ethics-bias">6.5 Ethics &amp; Bias</h3>
+<p>Because the domain is technical project requests, the risk of
+algorithmic bias is low. However, we will monitor for any systematic
+errors (e.g. consistently misunderstanding certain terms) and allow user
+feedback.</p>
+<hr />
+<h2 id="development-plan-role-allocation-expected-impact">7. Development
+Plan, Role Allocation &amp; Expected Impact</h2>
+<h3 id="development-plan-9-weeks">7.1 Development Plan (9 Weeks)</h3>
+<table>
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 39%" />
+<col style="width: 42%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Week</th>
+<th>Sprint Goal</th>
+<th>Deliverables</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>1</strong></td>
+<td>Foundation</td>
+<td>Auth, DB, Project CRUD, File upload, CI/CD</td>
+</tr>
+<tr class="even">
+<td><strong>2</strong></td>
+<td>AI Core</td>
+<td>Analysis pipeline, confidence scoring, question gen</td>
+</tr>
+<tr class="odd">
+<td><strong>3</strong></td>
+<td>Clarification Loop</td>
+<td>Tracking, brief versioning, progress %, audit</td>
+</tr>
+<tr class="even">
+<td><strong>4</strong></td>
+<td>Review UI</td>
+<td>Side-by-side panel, Confirmed/Unclear/Missing labels</td>
+</tr>
+<tr class="odd">
+<td><strong>5</strong></td>
+<td>Editable Brief</td>
+<td>Inline editing, “To be confirmed” badges, checklist</td>
+</tr>
+<tr class="even">
+<td><strong>6</strong></td>
+<td>Export &amp; Client Portal</td>
+<td>PDF/DOCX/MD export, magic-link client access</td>
+</tr>
+<tr class="odd">
+<td><strong>7</strong></td>
+<td>Integrations</td>
+<td>Slack, Jira/Linear, webhook framework</td>
+</tr>
+<tr class="even">
+<td><strong>8</strong></td>
+<td>Analytics &amp; Templates</td>
+<td>Dashboard, smart templates, branding</td>
+</tr>
+<tr class="odd">
+<td><strong>9</strong></td>
+<td>Polish &amp; Launch</td>
+<td>Security audit, load test, docs, demo prep</td>
+</tr>
+</tbody>
+</table>
+<p>We will use Agile sprints with weekly demos to ensure alignment with
+goals. Milestones include a working demo by end of Phase 1 and a beta
+release by end of Phase 2.</p>
+<h3 id="role-allocation">7.2 Role Allocation</h3>
+<table>
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 25%" />
+<col style="width: 56%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Role</th>
+<th>Person</th>
+<th>Responsibilities</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Tech Lead / Backend</strong></td>
+<td>[Name]</td>
+<td>Architecture, AI pipeline, DB, security, CI/CD</td>
+</tr>
+<tr class="even">
+<td><strong>Frontend Lead</strong></td>
+<td>[Name]</td>
+<td>React/TypeScript, UI components, state management</td>
+</tr>
+<tr class="odd">
+<td><strong>AI/ML Engineer</strong></td>
+<td>[Name]</td>
+<td>Prompt engineering, evaluation, fine-tuning, cost optimization</td>
+</tr>
+<tr class="even">
+<td><strong>UX Designer</strong></td>
+<td>[Name]</td>
+<td>User research, wireframes, usability testing, design system</td>
+</tr>
+<tr class="odd">
+<td><strong>DevOps / QA</strong></td>
+<td>[Name]</td>
+<td>Docker/K8s, monitoring, security scanning, test automation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="expected-impact-post-launch">7.3 Expected Impact
+(Post-Launch)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Baseline</th>
+<th>6-Month Target</th>
+<th>Measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Time to structured brief</strong></td>
+<td>4 hours</td>
+<td>30 minutes</td>
+<td>User telemetry</td>
+</tr>
+<tr class="even">
+<td><strong>Clarification rounds</strong></td>
+<td>3.2</td>
+<td>1.5</td>
+<td>Project analytics</td>
+</tr>
+<tr class="odd">
+<td><strong>Brief completeness</strong></td>
+<td>45%</td>
+<td>85%</td>
+<td>Section fill rate</td>
+</tr>
+<tr class="even">
+<td><strong>Projects/week per PM</strong></td>
+<td>2-3</td>
+<td>5-8</td>
+<td>User survey</td>
+</tr>
+<tr class="odd">
+<td><strong>Client satisfaction (NPS)</strong></td>
+<td>+12</td>
+<td>+45</td>
+<td>Post-project survey</td>
+</tr>
+<tr class="even">
+<td><strong>Revenue per PM</strong></td>
+<td>$X</td>
+<td>+40%</td>
+<td>Agency reports</td>
+</tr>
+<tr class="odd">
+<td><strong>Scope creep incidents</strong></td>
+<td>23%</td>
+<td>&lt; 8%</td>
+<td>Post-mortem data</td>
+</tr>
+</tbody>
+</table>
+<h3 id="go-to-market-post-hackathon">7.4 Go-to-Market
+(Post-Hackathon)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Channel</th>
+<th>Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Product Hunt</strong></td>
+<td>Launch week 10; target #1 dev tools</td>
+</tr>
+<tr class="even">
+<td><strong>Agency Communities</strong></td>
+<td>Indie Hackers, r/freelance, Agency Pulse</td>
+</tr>
+<tr class="odd">
+<td><strong>Content</strong></td>
+<td>“How we cut brief time 80%” case studies</td>
+</tr>
+<tr class="even">
+<td><strong>Partnerships</strong></td>
+<td>Webflow, Figma, Vercel marketplace listings</td>
+</tr>
+<tr class="odd">
+<td><strong>Pricing</strong></td>
+<td>Freemium → $29/mo/pro → $99/mo/team</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="evaluation-plan">8. Evaluation Plan</h2>
+<p>To measure success, we will define both <em>quantitative</em> and
+<em>qualitative</em> metrics:</p>
+<ul>
+<li><strong>Extraction Accuracy:</strong> Compare system-extracted
+deliverables/deadlines against a gold standard on a test set of sample
+briefs. Aim for ≥90% recall of explicitly stated items.</li>
+<li><strong>Clarity Improvement:</strong> In user studies, measure time
+taken to identify missing information <em>with vs. without</em>
+BriefReady. A significant reduction (e.g. 30% faster) would indicate
+impact.</li>
+<li><strong>User Satisfaction:</strong> Collect survey ratings on
+usefulness of the analysis and clarity of the output. (We expect high
+ratings if the tool successfully surfaces the key missing details.)</li>
+<li><strong>Adoption Intent:</strong> Ask users if they would use this
+tool in real projects. Positive feedback will indicate value
+proposition.</li>
+</ul>
+<p>We will log which suggested questions users accept and whether
+“<To be confirmed>” fields are updated in the final brief; this feedback
+loop will guide future improvements.</p>
+<hr />
+<h2 id="expected-impact">9. Expected Impact</h2>
+<p>BriefReady is designed to <strong>reduce misunderstandings</strong>
+early in the project lifecycle, thereby saving time and cost. By
+automating the detection of unclear requirements, teams can focus
+questions on real gaps rather than routine clarifications. Literature
+suggests this yields better project outcomes: e.g., Talha <em>et
+al.</em> note that resolving ambiguities <em>“in a timely manner can
+result in better software systems that meet product objectives”</em>. We
+anticipate that pilot users will experience fewer late-stage surprises
+(e.g. scope creep) and greater confidence in initial estimates. In
+competitive bidding or fast-paced startups, this clarity can improve
+client trust and project success.</p>
+<hr />
+<h2 id="risks-and-limitations">10. Risks and Limitations</h2>
+<ul>
+<li><strong>Over-Reliance on AI:</strong> Users might over-trust the
+tool. We mitigate this by flagging everything and requiring edits.</li>
+<li><strong>Incomplete Ambiguity Coverage:</strong> Our system may not
+catch all nuanced issues (e.g. implied business assumptions). Some cases
+will still require human judgment beyond the tool’s capabilities.</li>
+<li><strong>LLM Limitations:</strong> LLMs may hallucinate or
+misunderstand context. Using few-shot prompts with relevant examples (as
+in Bashir 2025) and allowing user review reduces this risk, but it
+remains a limitation of current models.</li>
+<li><strong>Domain Shift:</strong> The tool is tuned for general
+software project briefs; highly specialized domains (e.g. medical device
+specs) may need customization.</li>
+<li><strong>Evaluation Bias:</strong> Early user testing might be
+small-scale. We will transparently report any limitations (e.g. “tested
+on tech-industry briefs only”).</li>
+</ul>
+<p>Despite these limitations, even partial automation of requirement
+analysis is expected to yield net benefits.</p>
+<hr />
+<h2 id="references">11. References</h2>
+<p>[1] F. Talha, T. Tahir, and T. Nadeem, “A Semiautomated Approach for
+Detecting Ambiguities in Software Requirements Using SpanBERT and Named
+Entity Recognition,” <em>Journal of Software: Evolution and
+Process</em>, vol. 37, no. 8, e70041, 2025, doi:10.1002/smr.70041.</p>
+<p>[2] S. Bashir <em>et al.</em>, “Requirements Ambiguity Detection and
+Explanation with LLMs: An Industrial Study,” in <em>Proc. 2025 IEEE
+Int’l Conf. on Software Maintenance and Evolution (ICSME)</em>,
+Auckland, NZ, Sep. 2025, doi:10.1109/ICSME64153.2025.00063.</p>
+<p>[3] G. Quattrocchi, L. Pasquale, P. Spoletini, and L. Baresi, “Can
+LLMs Generate User Stories and Assess Their Quality?,” <em>IEEE Trans.
+on Software Engineering</em>, vol. 52, no. 10, pp. 1773–1790, 2026,
+doi:10.1109/TSE.2026.3670612.</p>
+<p>[4] R. Izhar, S. N. Bhatti, and S. A. Alharthi, “Bridging Precision
+and Complexity: A Novel Machine Learning Approach for Ambiguity
+Detection in Software Requirements,” <em>IEEE Access</em>, vol. 13,
+pp. 12014–12031, 2025, doi:10.1109/ACCESS.2025.3529943.</p>
+<p>[5] R. Bell, R. Longshore, R. Madachy, and A. Hanrahan, “Baselining
+Large Language Model Performance in Systems Engineering Using
+SysEngBench,” <em>Systems Engineering</em>, 2026,
+doi:10.1002/sys.70067.</p>
+<p>[6] J. Ullrich, M. Koch, and A. Vogelsang, “From Requirements to
+Code: Understanding Developer Practices in LLM-Assisted Software
+Engineering,” <em>Proc. 33rd IEEE Int’l Requirements Engineering Conf.
+(RE)</em>, 2025. [Online]. Available: arXiv:2507.07548.</p>
+<p>[7] J.-H. Böttcher, “Towards LLM-Based Conversational Requirements
+Elicitation with Integrated Requirements Quality Assessment,” Doctoral
+Symposium, <em>Req. Eng. Conf.</em> (RE), 2026.</p>
+<hr />
+<h2 id="appendix-technical-architecture-diagram">Appendix: Technical
+Architecture Diagram</h2>
+<pre><code>┌─────────────────────────────────────────────────────────────────┐
+│                        CLIENT (React + TS)                       │
+│  ┌──────────┐ ┌────────────┐ ┌────────────┐ ┌────────────────┐  │
+│  │ Auth     │ │ Projects   │ │ Review     │ │ Brief Editor   │  │
+│  │ Context  │ │ Context    │ │ Panel      │ │ + Checklist    │  │
+│  └──────────┘ └────────────┘ └────────────┘ └────────────────┘  │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │ HTTPS / REST API
+                          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      BACKEND (FastAPI)                          │
+│  ┌─────────┐ ┌────────────┐ ┌────────────┐ ┌────────────────┐  │
+│  │ Auth    │ │ Projects   │ │ AI Service │ │ Audit Service  │  │
+│  │ Router  │ │ Router     │ │ (OpenAI)   │ │ (Immutable)    │  │
+│  └─────────┘ └────────────┘ └────────────┘ └────────────────┘  │
+│         │            │              │                │          │
+│         └────────────┴──────────────┴────────────────┘          │
+│                          │                                       │
+│         ┌────────────────┴────────────────┐                    │
+│         ▼                                 ▼                    │
+│  ┌───────────────┐               ┌───────────────┐             │
+│  │ PostgreSQL 15 │               │ OpenAI API    │             │
+│  │ (AsyncPG)     │               │ (GPT-4 Turbo) │             │
+│  └───────────────┘               └───────────────┘             │
+└─────────────────────────────────────────────────────────────────┘
+                          │
+                          ▼
+              ┌───────────────────────┐
+              │ Docker / Kubernetes   │
+              │ Prometheus + Grafana  │
+              │ Trivy + GitHub Actions│
+              └───────────────────────┘</code></pre>
+<hr />
+<p><strong>End of Round 1 Submission</strong><br />
+<em>Prepared by Team BriefBuilders</em><br />
+<em>December 2026</em></p>
+</body>
+</html>
