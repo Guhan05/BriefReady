@@ -42,8 +42,8 @@ class Project(Base):
     timeline = Column(String(100), nullable=True)
     source_text = Column(Text, nullable=True)  # Original vague request
     source_file_path = Column(String(500), nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships
@@ -76,8 +76,8 @@ class Brief(Base):
     compliance_requirements = Column(JSON, nullable=True)
     is_final = Column(Boolean, default=False)
     generated_by_ai = Column(Boolean, default=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     project = relationship("Project", back_populates="briefs")
 

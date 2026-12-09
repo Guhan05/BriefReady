@@ -174,24 +174,27 @@ Return JSON with this exact structure:
                 },
             ],
             suggested_questions=[
-                ClarificationQuestion(
-                    question="What is the target launch date?",
-                    category="timeline",
-                    priority=1,
-                    context="Needed to plan development phases and resource allocation"
-                ),
-                ClarificationQuestion(
-                    question="Who is the target audience?",
-                    category="scope",
-                    priority=1,
-                    context="Affects design, functionality, and marketing approach"
-                ),
-                ClarificationQuestion(
-                    question="What is the budget range for this project?",
-                    category="budget",
-                    priority=2,
-                    context="Determines scope and technology choices"
-                ),
+                {
+                    "question": "What is the target launch date?",
+                    "category": "timeline",
+                    "priority": 1,
+                    "context": "Needed to plan development phases and resource allocation",
+                    "ai_suggested_answer": None
+                },
+                {
+                    "question": "Who is the target audience?",
+                    "category": "scope",
+                    "priority": 1,
+                    "context": "Affects design, functionality, and marketing approach",
+                    "ai_suggested_answer": None
+                },
+                {
+                    "question": "What is the budget range for this project?",
+                    "category": "budget",
+                    "priority": 2,
+                    "context": "Determines scope and technology choices",
+                    "ai_suggested_answer": None
+                },
             ],
             assumptions=[
                 "Standard technology stack unless specified",

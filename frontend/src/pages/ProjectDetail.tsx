@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Download, RefreshCw, 
   MessageSquare, CheckCircle, AlertCircle, HelpCircle,
   Target, Flag, Package, ListTodo, Calendar, DollarSign,
   Users, Shield, Code, Palette, FileText, AlertTriangle, Plus,
-  Share2, Mail, Copy, Edit
+  Share2, Mail, Copy, Edit, Trash2
 } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
 import { cn, formatDate, getPriorityLabel, getStatusColor } from '../lib/utils';
@@ -13,9 +13,11 @@ import type { Clarification, BriefSection, BriefAnalysis, Brief } from '../types
 import { ReviewPanel } from '../components/ReviewPanel';
 import { EditableBrief } from '../components/EditableBrief';
 import { ClientQuestionsExport } from '../components/ClientQuestionsExport';
+import { useToast } from '../components/Toast';
 
 export function ProjectDetail() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const { 
     currentProject, 
     isLoading, 
@@ -24,13 +26,16 @@ export function ProjectDetail() {
     answerClarification, 
     regenerateBrief,
     addClarification,
+    deleteProject,
     clearCurrentProject 
   } = useProjects();
+  const { addToast } = useToast();
   const [activeTab, setActiveTab] = useState<'overview' | 'brief' | 'clarifications' | 'analysis' | 'review' | 'questions'>('overview');
   const [newQuestion, setNewQuestion] = useState('');
   const [newQuestionCategory, setNewQuestionCategory] = useState('scope');
   const [showAddQuestion, setShowAddQuestion] = useState(false);
   const [editingBrief, setEditingBrief] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (projectId) {
@@ -113,6 +118,17 @@ export function ProjectDetail() {
     return `https://briefready.app/projects/${project.id}/client`;
   };
 
+  const handleDelete = async () => {
+    try {
+      await deleteProject(project.id);
+      addToast({ type: 'success', title: 'Project deleted', message: 'Project has been deleted' });
+      navigate('/dashboard');
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Delete failed', message: err.response?.data?.detail });
+    }
+    setConfirmDelete(false);
+  };
+
   const sectionIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     executive_summary: Target,
     objectives: Flag,
@@ -159,6 +175,25 @@ export function ProjectDetail() {
           <button className="btn-outline">
             <Download className="w-4 h-4 mr-2" /> Export
           </button>
+          {confirmDelete ? (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-secondary-600">Delete project?</span>
+              <button onClick={handleDelete} className="btn-danger text-sm px-3 py-1">
+                Yes, delete
+              </button>
+              <button onClick={() => setConfirmDelete(false)} className="btn-secondary text-sm px-3 py-1">
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+              title="Delete project"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 

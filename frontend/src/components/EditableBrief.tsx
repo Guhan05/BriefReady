@@ -1020,6 +1020,17 @@ function ChecklistView({ section, value, status, readOnly }: {
   status: StatusType;
   readOnly: boolean;
 }) {
+  const [checkedItems, setCheckedItems] = useState<Set<number>>(new Set());
+  
+  const toggleItem = (index: number) => {
+    setCheckedItems(prev => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
   const renderChecklist = () => {
     const type = section.type;
 
@@ -1039,8 +1050,9 @@ function ChecklistView({ section, value, status, readOnly }: {
             <li key={i} className="flex items-start gap-3 p-3 bg-secondary-50 rounded-lg">
               <input 
                 type="checkbox" 
-                checked={false} 
-                readOnly 
+                checked={checkedItems.has(i)}
+                onChange={() => toggleItem(i)}
+                disabled={readOnly}
                 className="mt-1 w-4 h-4 text-primary-600 border-secondary-300 rounded focus:ring-primary-500"
               />
               <span className="text-secondary-900">{typeof item === 'object' ? JSON.stringify(item) : item}</span>
@@ -1087,7 +1099,7 @@ function ChecklistView({ section, value, status, readOnly }: {
           {items.map((item, i) => (
             <div key={i} className="p-4 border border-secondary-200 rounded-lg">
               <div className="flex items-start gap-3">
-                <input type="checkbox" readOnly className="mt-1 w-4 h-4 text-primary-600" />
+                <input type="checkbox" className="mt-1 w-4 h-4 text-primary-600" />
                 <div>
                   <p className="font-medium text-secondary-900">{item.name || 'Unnamed'}</p>
                   <p className="text-sm text-secondary-600">{item.description || ''}</p>
@@ -1118,7 +1130,7 @@ function ChecklistView({ section, value, status, readOnly }: {
             <ul className="space-y-1">
               {(req.functional || []).map((item, i) => (
                 <li key={i} className="flex items-center gap-2 p-2 bg-secondary-50 rounded">
-                  <input type="checkbox" readOnly className="w-4 h-4 text-primary-600" />
+                  <input type="checkbox" className="w-4 h-4 text-primary-600" />
                   <span className="text-secondary-900">{item}</span>
                 </li>
               ))}
@@ -1129,7 +1141,7 @@ function ChecklistView({ section, value, status, readOnly }: {
             <ul className="space-y-1">
               {(req.non_functional || []).map((item, i) => (
                 <li key={i} className="flex items-center gap-2 p-2 bg-secondary-50 rounded">
-                  <input type="checkbox" readOnly className="w-4 h-4 text-primary-600" />
+                  <input type="checkbox" className="w-4 h-4 text-primary-600" />
                   <span className="text-secondary-900">{item}</span>
                 </li>
               ))}
@@ -1146,7 +1158,7 @@ function ChecklistView({ section, value, status, readOnly }: {
           {items.map((item, i) => (
             <div key={i} className="p-4 border border-secondary-200 rounded-lg">
               <div className="flex items-center gap-3">
-                <input type="checkbox" readOnly className="w-4 h-4 text-primary-600" />
+                <input type="checkbox" className="w-4 h-4 text-primary-600" />
                 <div className="flex-1">
                   <p className="font-medium text-secondary-900">{item.name || 'Unnamed Phase'}</p>
                   <p className="text-sm text-secondary-600">

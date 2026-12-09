@@ -98,10 +98,9 @@ class ProjectService:
         for q in analysis.suggested_questions:
             clarification = Clarification(
                 project_id=project.id,
-                question=q.question,
-                category=q.category,
-                priority=q.priority,
-                context=q.context,
+                question=q["question"],
+                category=q["category"],
+                priority=q["priority"],
             )
             self.db.add(clarification)
         

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { api } from '../services/api';
+import { useToast } from '../components/Toast';
 import type { Project, ProjectCreate, ProjectUpdate, ProjectWithAnalysis, Clarification, ClarificationCreate, ClarificationAnswer, Brief } from '../types';
 
 interface ProjectContextType {
@@ -24,6 +25,7 @@ interface ProjectContextType {
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
+  const { addToast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [currentProject, setCurrentProject] = useState<ProjectWithAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -65,9 +67,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       const project = await api.createProject(data, file);
       setProjects(prev => [project, ...prev]);
       setPagination(prev => ({ ...prev, total: prev.total + 1 }));
+      addToast({ type: 'success', title: 'Project created', message: `"${project.title}" has been created` });
       return project;
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to create project');
+      addToast({ type: 'error', title: 'Failed to create project', message: err.response?.data?.detail });
       throw err;
     } finally {
       setIsLoading(false);
@@ -83,9 +87,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       if (currentProject?.project.id === projectId) {
         setCurrentProject(prev => prev ? { ...prev, project } : null);
       }
+      addToast({ type: 'success', title: 'Project updated', message: `"${project.title}" has been updated` });
       return project;
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to update project');
+      addToast({ type: 'error', title: 'Failed to update project', message: err.response?.data?.detail });
       throw err;
     } finally {
       setIsLoading(false);
@@ -96,19 +102,22 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
+      const project = projects.find(p => p.id === projectId);
       await api.deleteProject(projectId);
       setProjects(prev => prev.filter(p => p.id !== projectId));
       setPagination(prev => ({ ...prev, total: prev.total - 1 }));
       if (currentProject?.project.id === projectId) {
         setCurrentProject(null);
       }
+      addToast({ type: 'success', title: 'Project deleted', message: `"${project?.title || 'Project'}" has been deleted` });
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to delete project');
+      addToast({ type: 'error', title: 'Failed to delete project', message: err.response?.data?.detail });
       throw err;
     } finally {
       setIsLoading(false);
     }
-  }, [currentProject?.project.id]);
+  }, [currentProject?.project.id, projects]);
 
   const analyzeProject = useCallback(async (projectId: string) => {
     setIsLoading(true);
@@ -117,8 +126,10 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       const project = await api.analyzeProject(projectId);
       setCurrentProject(project);
       setProjects(prev => prev.map(p => p.id === projectId ? project.project : p));
+      addToast({ type: 'success', title: 'Analysis complete', message: 'AI analysis finished. Review the results in the Review tab.' });
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to analyze project');
+      addToast({ type: 'error', title: 'Analysis failed', message: err.response?.data?.detail });
       throw err;
     } finally {
       setIsLoading(false);
@@ -137,9 +148,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
           clarifications_total: prev.progress.clarifications_total + 1,
         }
       } : null);
+      addToast({ type: 'success', title: 'Question added', message: 'Your clarification question has been added' });
       return clarification;
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to add clarification');
+      addToast({ type: 'error', title: 'Failed to add question', message: err.response?.data?.detail });
       throw err;
     }
   }, []);
@@ -156,9 +169,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
           clarifications_resolved: prev.clarifications.filter(c => c.is_resolved || c.id === clarificationId).length + (clarification.is_resolved ? 1 : 0),
         }
       } : null);
+      addToast({ type: 'success', title: 'Answer submitted', message: 'Your answer has been recorded' });
       return clarification;
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to answer clarification');
+      addToast({ type: 'error', title: 'Failed to answer', message: err.response?.data?.detail });
       throw err;
     }
   }, []);
@@ -169,9 +184,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     try {
       const brief = await api.regenerateBrief(projectId);
       setCurrentProject(prev => prev ? { ...prev, brief } : null);
+      addToast({ type: 'success', title: 'Brief regenerated', message: 'The brief has been updated with your answers' });
       return brief;
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to regenerate brief');
+      addToast({ type: 'error', title: 'Regeneration failed', message: err.response?.data?.detail });
       throw err;
     } finally {
       setIsLoading(false);

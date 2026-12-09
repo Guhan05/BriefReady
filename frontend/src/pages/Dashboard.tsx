@@ -1,15 +1,28 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Briefcase, TrendingUp, Clock, FileText, Search } from 'lucide-react';
+import { Plus, Briefcase, TrendingUp, Clock, FileText, Search, Trash2, AlertTriangle } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/Toast';
 import { cn, formatDate, getStatusColor, getProjectTypeLabel } from '../lib/utils';
 
 export function Dashboard() {
-  const { projects, isLoading, fetchProjects, pagination, setPage } = useProjects();
+  const { projects, isLoading, fetchProjects, pagination, setPage, deleteProject } = useProjects();
   const { user } = useAuth();
+  const { addToast } = useToast();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<string>('');
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const handleDelete = async (projectId: string) => {
+    try {
+      await deleteProject(projectId);
+      addToast({ type: 'success', title: 'Project deleted', message: 'Project has been deleted' });
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Delete failed', message: err.response?.data?.detail });
+    }
+    setConfirmDelete(null);
+  };
 
   useEffect(() => {
     fetchProjects(1, statusFilter);
@@ -153,6 +166,31 @@ export function Dashboard() {
                           >
                             <FileText className="w-4 h-4" />
                           </Link>
+                          {confirmDelete === project.id ? (
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-secondary-600">Delete?</span>
+                              <button
+                                onClick={() => handleDelete(project.id)}
+                                className="btn-danger text-sm px-3 py-1"
+                              >
+                                Yes
+                              </button>
+                              <button
+                                onClick={() => setConfirmDelete(null)}
+                                className="btn-secondary text-sm px-3 py-1"
+                              >
+                                No
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setConfirmDelete(project.id)}
+                              className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                              title="Delete project"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
