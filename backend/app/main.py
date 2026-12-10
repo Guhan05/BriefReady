@@ -10,7 +10,7 @@ import logging
 
 from app.core.config import settings
 from app.db.base import init_db
-from app.api.routes import auth, projects
+from app.api.routes import auth, projects, public
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -119,6 +119,7 @@ app.include_router(
     dependencies=[]  # Rate limiting applied per-route in auth.py
 )
 app.include_router(projects.router, prefix=settings.API_V1_STR)
+app.include_router(public.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/")

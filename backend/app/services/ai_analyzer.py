@@ -52,8 +52,8 @@ BUDGET_PATTERN = re.compile(
     re.IGNORECASE,
 )
 ROLE_PATTERN = re.compile(
-    r"\b(?:project manager|product owner|product manager|tech lead|developer|engineer|designer|"
-    r"stakeholder|client|admin|administrator|team|qa|business analyst|owner|marketing lead)\b",
+    r"\b(?:project manager|product owner|product manager|tech lead|"
+    r"administrator|business analyst|marketing lead)\b",
     re.IGNORECASE,
 )
 
@@ -161,7 +161,7 @@ class AIAnalyzer:
 
             raw_content = response.choices[0].message.content or "{}"
             result = json.loads(raw_content)
-            return self._parse_analysis_result(result, project_type, nlp_cues)
+            return self._parse_analysis_result(result, project_type, nlp_cues, source_text)
 
         except Exception as e:
             err_str = str(e)
@@ -446,6 +446,7 @@ Return JSON with this exact schema:
                             "format": str(d.get("format") or "<To be confirmed>"),
                             "due_date": d.get("due_date"),
                             "status": str(d.get("status") or "pending"),
+                            "source_quote": d.get("source_quote"),
                         }
                     )
                 elif str(d).strip():
@@ -456,6 +457,7 @@ Return JSON with this exact schema:
                             "format": "<To be confirmed>",
                             "due_date": None,
                             "status": "pending",
+                            "source_quote": None,
                         }
                     )
             normalized["deliverables"] = out_delivs
@@ -569,14 +571,30 @@ Return JSON with this exact schema:
         result: Dict[str, Any],
         project_type: Optional[ProjectType],
         nlp_cues: Dict[str, Any],
+        source_text: str = "",
     ) -> BriefAnalysis:
         detected_sections: List[BriefSection] = []
+        # Prefer the original request text for quote verification; fall back to the
+        # payload only if the caller did not supply it.
+        source_text = source_text or result.get("source_text", "")
+        
         for raw_sec in result.get("detected_sections", []):
             if not isinstance(raw_sec, dict):
                 continue
             conf = self._coerce_confidence(raw_sec.get("confidence"), 0.5)
             missing_fields = self._normalize_str_list(raw_sec.get("missing_fields"))
             status = str(raw_sec.get("status") or "").lower().strip()
+            source_quote = raw_sec.get("source_quote")
+            
+            # Verify source quote exists in source text
+            if source_quote and source_text:
+                normalized_quote = " ".join(source_quote.lower().split())
+                normalized_source = " ".join(source_text.lower().split())
+                if normalized_quote not in normalized_source:
+                    source_quote = None
+                    if status == "confirmed":
+                        status = "unclear"
+            
             if status not in ("confirmed", "unclear", "missing"):
                 if missing_fields and conf < 0.4:
                     status = "missing"
@@ -592,7 +610,7 @@ Return JSON with this exact schema:
                     confidence=conf,
                     status=status,
                     source=str(raw_sec.get("source") or "ai_generated"),
-                    source_quote=raw_sec.get("source_quote"),
+                    source_quote=source_quote,
                     missing_fields=missing_fields,
                 )
             )
@@ -694,8 +712,9 @@ Return JSON with this exact schema:
                     "name": s[:80] + ("..." if len(s) > 80 else ""),
                     "description": s,
                     "format": "<To be confirmed>",
-                    "due_date": dates[0] if dates else None,
+                    "due_date": None,  # Don't assign dates to deliverables - that's inventing facts
                     "status": "pending",
+                    "source_quote": s,  # Trace each deliverable back to its source sentence
                 }
                 for s in deliverable_sentences[:5]
             ]
@@ -724,7 +743,7 @@ Return JSON with this exact schema:
         }
 
         # Stakeholders section
-        stakeholder_status = "confirmed" if roles else "missing"
+        stakeholder_status = "unclear" if roles else "missing"
         stakeholders_content = (
             [{"name": "<To be confirmed>", "role": r.title(), "email": None, "responsibility": "Mentioned in source request"} for r in roles[:4]]
             if roles
@@ -1037,6 +1056,11 @@ Return the complete updated brief as a JSON object keeping the same field names 
         """Incorporate resolved clarifications deterministically when LLM is unavailable."""
         updated = dict(current_brief)
         resolved_notes: List[str] = []
+        seen_timeline = set()
+        seen_stakeholders = set()
+        seen_budget = set()
+        seen_scope = set()
+        
         for c in clarifications:
             ans = (c.get("answer") or "").strip()
             q = (c.get("question") or "").strip()
@@ -1045,41 +1069,49 @@ Return the complete updated brief as a JSON object keeping the same field names 
                 continue
             resolved_notes.append(f"{q} -> {ans}")
             if cat == "timeline":
-                tl = list(updated.get("timeline") or [])
-                tl.append(
-                    {
-                        "name": "Confirmed Timeline",
-                        "description": ans,
-                        "start_date": None,
-                        "end_date": None,
-                        "deliverables": [],
-                        "status": "pending",
-                    }
-                )
-                updated["timeline"] = tl
+                if ans not in seen_timeline:
+                    tl = list(updated.get("timeline") or [])
+                    tl.append(
+                        {
+                            "name": "Confirmed Timeline",
+                            "description": ans,
+                            "start_date": None,
+                            "end_date": None,
+                            "deliverables": [],
+                            "status": "pending",
+                        }
+                    )
+                    updated["timeline"] = tl
+                    seen_timeline.add(ans)
             elif cat == "stakeholders":
-                st = list(updated.get("stakeholders") or [])
-                st.append(
-                    {
-                        "name": ans,
-                        "role": "Confirmed Stakeholder",
-                        "email": None,
-                        "responsibility": q,
-                    }
-                )
-                updated["stakeholders"] = st
+                if ans not in seen_stakeholders:
+                    st = list(updated.get("stakeholders") or [])
+                    st.append(
+                        {
+                            "name": ans,
+                            "role": "Confirmed Stakeholder",
+                            "email": None,
+                            "responsibility": q,
+                        }
+                    )
+                    updated["stakeholders"] = st
+                    seen_stakeholders.add(ans)
             elif cat == "budget":
-                budget = dict(updated.get("budget_breakdown") or {"total": 0, "currency": "USD", "items": []})
-                items = list(budget.get("items") or [])
-                items.append({"category": "Confirmed Budget", "description": ans, "amount": 0})
-                budget["items"] = items
-                updated["budget_breakdown"] = budget
+                if ans not in seen_budget:
+                    budget = dict(updated.get("budget_breakdown") or {"total": 0, "currency": "USD", "items": []})
+                    items = list(budget.get("items") or [])
+                    items.append({"category": "Confirmed Budget", "description": ans, "amount": 0})
+                    budget["items"] = items
+                    updated["budget_breakdown"] = budget
+                    seen_budget.add(ans)
             elif cat == "scope":
-                scope = dict(updated.get("scope") or {"in_scope": [], "out_of_scope": []})
-                in_scope = [s for s in (scope.get("in_scope") or []) if s != "<To be confirmed>"]
-                in_scope.append(ans)
-                scope["in_scope"] = in_scope
-                updated["scope"] = scope
+                if ans not in seen_scope:
+                    scope = dict(updated.get("scope") or {"in_scope": [], "out_of_scope": []})
+                    in_scope = [s for s in (scope.get("in_scope") or []) if s != "<To be confirmed>"]
+                    in_scope.append(ans)
+                    scope["in_scope"] = in_scope
+                    updated["scope"] = scope
+                    seen_scope.add(ans)
 
         if resolved_notes:
             summary = (updated.get("executive_summary") or "").strip()

@@ -183,6 +183,7 @@ export interface Brief {
   compliance_requirements: any | null;
   is_final: boolean;
   generated_by_ai: boolean;
+  section_statuses?: Record<string, string> | null;
   created_at: string;
   updated_at: string;
 }
@@ -193,6 +194,7 @@ export interface Deliverable {
   format: string;
   due_date: string | null;
   status: 'pending' | 'in_progress' | 'review' | 'approved';
+  source_quote?: string | null;
 }
 
 export interface TimelinePhase {

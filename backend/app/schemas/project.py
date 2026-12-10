@@ -109,6 +109,7 @@ class ClarificationResponse(BaseModel):
     answered_at: Optional[datetime] = None
     is_resolved: bool
     created_at: datetime
+    source: str = "ai"
 
     class Config:
         from_attributes = True
@@ -161,6 +162,7 @@ class BriefResponse(BaseModel):
     compliance_requirements: Optional[Any] = None
     is_final: bool
     generated_by_ai: bool
+    section_statuses: Optional[Dict[str, str]] = None
     created_at: datetime
     updated_at: datetime
 

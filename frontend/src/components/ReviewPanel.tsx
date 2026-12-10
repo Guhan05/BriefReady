@@ -93,7 +93,8 @@ function HighlightedSourceText({ text, terms }: { text: string; terms: string[] 
     }
 
     const escaped = cleanTerms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
+    // Use word boundaries to avoid partial word matches
+    const regex = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi');
     const tokens = text.split(regex);
     const termSet = new Set(cleanTerms.map((t) => t.toLowerCase()));
 

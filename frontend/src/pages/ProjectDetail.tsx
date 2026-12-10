@@ -17,6 +17,9 @@ import {
   Trash2,
   FileText,
   Sparkles,
+  Copy,
+  Share2,
+  X,
 } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
 import { api } from '../services/api';
@@ -24,7 +27,6 @@ import { cn, downloadBlob, formatDate, getErrorMessage, getPriorityLabel, getSta
 import type { Clarification, BriefSection, Brief } from '../types';
 import { ReviewPanel } from '../components/ReviewPanel';
 import { EditableBrief } from '../components/EditableBrief';
-import { ClientQuestionsExport } from '../components/ClientQuestionsExport';
 import { useToast } from '../components/Toast';
 
 export function ProjectDetail() {
@@ -110,6 +112,15 @@ export function ProjectDetail() {
     }
   };
 
+  const handleFinalize = async () => {
+    if (!brief) return;
+    try {
+      await updateBrief(project.id, { is_final: true });
+    } catch {
+      // error toast handled by ProjectContext
+    }
+  };
+
   const handleSaveBrief = async (updatedBrief: Brief) => {
     await updateBrief(project.id, {
       title: updatedBrief.title,
@@ -146,21 +157,27 @@ export function ProjectDetail() {
   };
 
   const handleCopyAllQuestions = async () => {
-    const qs = analysis?.suggested_questions || [];
-    if (qs.length === 0) return;
-    const text = qs
-      .map((q, i) => `Q${i + 1} [P${q.priority} | ${q.category}]: ${q.question}${q.context ? `\nContext: ${q.context}` : ''}`)
+    if (clarifications.length === 0) return;
+    const text = clarifications
+      .map(
+        (c, i) =>
+          `Q${i + 1} [P${c.priority} | ${c.category}]: ${c.question}${c.context ? `\nContext: ${c.context}` : ''}${
+            c.answer ? `\nAnswer: ${c.answer}` : ''
+          }`
+      )
       .join('\n\n');
     await navigator.clipboard.writeText(text);
-    addToast({ type: 'success', title: 'Questions copied', message: `${qs.length} clarification questions copied to clipboard` });
-  };
-
-  const handleEmailClient = () => {
-    // Handled inside ClientQuestionsExport modal
+    addToast({ type: 'success', title: 'Questions copied', message: `${clarifications.length} questions copied to clipboard` });
   };
 
   const handleGenerateLink = async (): Promise<string | null> => {
-    return `${window.location.origin}/projects/${project.id}`;
+    try {
+      const { path } = await api.createShareLink(project.id);
+      return `${window.location.origin}${path}`;
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Could not create link', message: getErrorMessage(err, 'Please try again') });
+      return null;
+    }
   };
 
   const handleDelete = async () => {
@@ -255,6 +272,26 @@ export function ProjectDetail() {
         </div>
       )}
 
+      {/* Ready-to-finalize banner (P1-6: no auto-finalize) */}
+      {project.status === 'clarifying' &&
+        clarifications.length > 0 &&
+        unresolvedClarifications.length === 0 &&
+        brief &&
+        !brief.is_final && (
+          <div className="p-4 bg-green-50 border border-green-300 rounded-xl flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+            <div className="flex items-start gap-3">
+              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-green-900">
+                <p className="font-semibold">All questions answered - ready to finalize</p>
+                <p className="mt-0.5">Review the brief, then mark it final. This won't happen automatically.</p>
+              </div>
+            </div>
+            <button onClick={handleFinalize} className="btn-primary text-sm whitespace-nowrap">
+              Finalize Brief
+            </button>
+          </div>
+        )}
+
       {/* Progress Bar */}
       <div className="card p-4">
         <div className="flex items-center justify-between mb-2">
@@ -282,11 +319,10 @@ export function ProjectDetail() {
             { id: 'brief', label: 'Brief', icon: FileText, disabled: !brief },
             {
               id: 'questions',
-              label: `Questions (${analysis?.suggested_questions?.length || 0})`,
+              label: `Questions (${clarifications.length})`,
               icon: HelpCircle,
               badge: unresolvedClarifications.length > 0 ? unresolvedClarifications.length : undefined,
             },
-            { id: 'clarifications', label: 'Client Q&A', icon: MessageSquare },
             { id: 'analysis', label: 'AI Analysis', icon: AlertCircle, disabled: !analysis },
           ].map((tab) => (
             <button
@@ -346,23 +382,15 @@ export function ProjectDetail() {
       )}
 
       {activeTab === 'questions' && (
-        <ClientQuestionsExport
-          analysis={analysis}
-          projectTitle={project.title}
-          projectId={project.id}
-          onAnalyze={handleAnalyze}
-          onCopyAll={handleCopyAllQuestions}
-          onEmailClient={handleEmailClient}
-          onGenerateLink={handleGenerateLink}
-        />
-      )}
-
-      {activeTab === 'clarifications' && (
         <ClarificationsTab
           clarifications={clarifications}
           unresolvedClarifications={unresolvedClarifications}
           resolvedClarifications={resolvedClarifications}
           onAnswer={handleAnswerClarification}
+          onAnalyze={handleAnalyze}
+          analysis={analysis}
+          onCopyAll={handleCopyAllQuestions}
+          onGenerateLink={handleGenerateLink}
           newQuestion={newQuestion}
           setNewQuestion={setNewQuestion}
           newQuestionCategory={newQuestionCategory}
@@ -497,6 +525,10 @@ function ClarificationsTab({
   unresolvedClarifications,
   resolvedClarifications,
   onAnswer,
+  onAnalyze,
+  analysis,
+  onCopyAll,
+  onGenerateLink,
   newQuestion,
   setNewQuestion,
   newQuestionCategory,
@@ -509,15 +541,77 @@ function ClarificationsTab({
 }: any) {
   const [expandedAnswers, setExpandedAnswers] = useState<Record<string, boolean>>({});
   const [answerInputs, setAnswerInputs] = useState<Record<string, string>>({});
+  const [showAll, setShowAll] = useState(false);
+  const [shareLink, setShareLink] = useState<string | null>(null);
+  const [shareLoading, setShareLoading] = useState(false);
+
+  const PAGE_SIZE = 5;
+
+  // Sort unresolved by priority (1 = high) then creation order, and cap the
+  // default view at 5 questions with a "show more" control.
+  const sortedUnresolved = [...unresolvedClarifications].sort(
+    (a: any, b: any) => (a.priority || 2) - (b.priority || 2)
+  );
+  const visibleUnresolved = showAll ? sortedUnresolved : sortedUnresolved.slice(0, PAGE_SIZE);
 
   const toggleExpanded = (id: string) => {
     setExpandedAnswers((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const handleShare = async () => {
+    setShareLoading(true);
+    const link = await onGenerateLink?.();
+    setShareLink(link || null);
+    setShareLoading(false);
+  };
+
+  const copyShare = async () => {
+    if (shareLink) {
+      await navigator.clipboard.writeText(shareLink);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-secondary-900">Clarification Questions</h2>
+          <p className="text-sm text-secondary-600">
+            {unresolvedClarifications.length} open · {resolvedClarifications.length} answered
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={onCopyAll} className="btn-secondary text-sm">
+            <Copy className="w-4 h-4 mr-1.5" /> Copy questions
+          </button>
+          <button onClick={handleShare} disabled={shareLoading} className="btn-primary text-sm">
+            <Share2 className="w-4 h-4 mr-1.5" /> {shareLoading ? 'Creating...' : 'Share with client'}
+          </button>
+        </div>
+      </div>
+
+      {shareLink && (
+        <div className="card p-4 bg-primary-50 border-primary-200">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-sm font-medium text-primary-900">Client portal link</span>
+            <button onClick={() => setShareLink(null)} className="text-primary-600 hover:text-primary-800">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-xs text-primary-700 mb-2">
+            Anyone with this link can answer the open questions - no account required.
+          </p>
+          <div className="flex gap-2">
+            <input readOnly value={shareLink} className="flex-1 px-3 py-2 border border-primary-300 rounded-lg bg-white text-sm font-mono" />
+            <button onClick={copyShare} className="btn-primary text-sm">
+              <Copy className="w-4 h-4 mr-1.5" /> Copy
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="card p-6">
-        <h3 className="text-lg font-semibold text-secondary-900 mb-4">Add Clarification Question</h3>
+        <h3 className="text-base font-semibold text-secondary-900 mb-4">Add your own question</h3>
         {showAddQuestion ? (
           <form
             onSubmit={(e) => {
@@ -584,9 +678,9 @@ function ClarificationsTab({
         <div className="space-y-4">
           <h3 className="text-lg font-semibold text-secondary-900 flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-yellow-600" />
-            Unresolved Questions ({unresolvedClarifications.length})
+            Open Questions ({unresolvedClarifications.length})
           </h3>
-          {unresolvedClarifications.map((clarification: any) => (
+          {visibleUnresolved.map((clarification: any) => (
             <ClarificationCard
               key={clarification.id}
               clarification={clarification}
@@ -599,6 +693,11 @@ function ClarificationsTab({
               }
             />
           ))}
+          {sortedUnresolved.length > PAGE_SIZE && (
+            <button onClick={() => setShowAll((v) => !v)} className="text-sm text-primary-600 hover:underline">
+              {showAll ? 'Show fewer questions' : `Show all ${sortedUnresolved.length} questions`}
+            </button>
+          )}
         </div>
       )}
 
@@ -606,7 +705,7 @@ function ClarificationsTab({
         <div className="space-y-4">
           <h3 className="text-lg font-semibold text-secondary-900 flex items-center gap-2">
             <CheckCircle className="w-5 h-5 text-green-600" />
-            Resolved Questions ({resolvedClarifications.length})
+            Answered Questions ({resolvedClarifications.length})
           </h3>
           {resolvedClarifications.map((clarification: any) => (
             <ClarificationCard
@@ -625,8 +724,16 @@ function ClarificationsTab({
         <div className="card p-12 text-center">
           <HelpCircle className="w-12 h-12 text-secondary-300 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-secondary-900 mb-2">No clarification questions yet</h3>
-          <p className="text-secondary-600 mb-6">Run AI analysis to generate suggested questions, or add your own.</p>
-          <button onClick={() => setShowAddQuestion(true)} className="btn-primary">
+          <p className="text-secondary-600 mb-6">
+            Run analysis to generate suggested questions, or add your own. Suggested questions become a single
+            shared list you can send to the client.
+          </p>
+          {!analysis && (
+            <button onClick={onAnalyze} className="btn-primary mb-3">
+              <Sparkles className="w-4 h-4 mr-2" /> Analyze Project
+            </button>
+          )}
+          <button onClick={() => setShowAddQuestion(true)} className="btn-outline">
             <Plus className="w-4 h-4 mr-2" /> Add First Question
           </button>
         </div>
@@ -653,6 +760,7 @@ function ClarificationCard({
           <div className="flex items-center gap-3 mb-2 flex-wrap">
             <span className={cn('badge', color)}>{label} Priority</span>
             <span className="badge badge-secondary">{clarification.category}</span>
+            <span className="text-xs text-secondary-400">{clarification.source === 'user' ? 'Your question' : 'AI suggested'}</span>
             {clarification.context && (
               <span className="text-xs text-secondary-500">{clarification.context}</span>
             )}

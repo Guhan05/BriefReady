@@ -39,7 +39,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    setState(prev => ({ ...prev, isLoading: true }));
     try {
       const { access_token } = await api.login(email, password);
       api.setToken(access_token);
@@ -52,7 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (data: UserCreate) => {
-    setState(prev => ({ ...prev, isLoading: true }));
     try {
       await api.register(data);
       const { access_token } = await api.login(data.email, data.password);

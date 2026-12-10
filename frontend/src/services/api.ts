@@ -181,6 +181,22 @@ class ApiService {
     });
     return response.data;
   }
+
+  // Sharing / public portal
+  async createShareLink(projectId: string): Promise<{ token: string; path: string }> {
+    const response = await this.client.post<{ token: string; path: string }>(`/projects/${projectId}/share`);
+    return response.data;
+  }
+
+  async getPublicProject(token: string): Promise<any> {
+    const response = await this.client.get(`/public/${token}`);
+    return response.data;
+  }
+
+  async answerPublicQuestion(token: string, clarificationId: string, answer: string): Promise<any> {
+    const response = await this.client.patch(`/public/${token}/questions/${clarificationId}`, { answer });
+    return response.data;
+  }
 }
 
 export const api = new ApiService();

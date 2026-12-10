@@ -24,8 +24,15 @@ export function Dashboard() {
   };
 
   useEffect(() => {
-    fetchProjects(1, statusFilter);
-  }, [fetchProjects, statusFilter]);
+    fetchProjects(pagination.page, statusFilter);
+  }, [fetchProjects, statusFilter, pagination.page]);
+
+  // Reset page to 1 when filter changes
+  useEffect(() => {
+    if (pagination.page !== 1) {
+      setPage(1);
+    }
+  }, [statusFilter, setPage, pagination.page]);
 
   const filteredProjects = projects.filter((project) => {
     if (searchQuery) {

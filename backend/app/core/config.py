@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import List, Optional
 import secrets
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
 
     # Security
-    SECRET_KEY: str = secrets.token_urlsafe(32)
+    # Empty by default: in development a random key is generated automatically;
+    # in production (DEBUG=false) startup fails unless SECRET_KEY is provided.
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
@@ -90,6 +92,35 @@ class Settings(BaseSettings):
         if not cleaned or cleaned == "sk-your-openai-key-here":
             return None
         return cleaned
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, v: Optional[str]) -> Optional[str]:
+        """Accept the plain URLs handed out by hosts like Render/Heroku."""
+        if not isinstance(v, str):
+            return v
+        if v.startswith("postgres://"):
+            return "postgresql+asyncpg://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + v[len("postgresql://"):]
+        return v
+
+    @model_validator(mode="after")
+    def guard_secret_key(self):
+        """Refuse to start in production with a missing or known-weak secret key."""
+        insecure = {"", "change-me", "changeme", "secret", "your-secret-key-here", "your-secret-key"}
+        value = (self.SECRET_KEY or "").strip()
+        if not value:
+            if self.DEBUG:
+                self.SECRET_KEY = secrets.token_urlsafe(32)
+            else:
+                raise ValueError(
+                    "SECRET_KEY must be set when DEBUG=false. Generate one with: "
+                    "python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+                )
+        elif not self.DEBUG and value in insecure:
+            raise ValueError("SECRET_KEY is set to an insecure default value. Use a strong random secret.")
+        return self
 
 
 settings = Settings()

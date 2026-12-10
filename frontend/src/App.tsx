@@ -9,6 +9,7 @@ import { NewProject } from './pages/NewProject';
 import { ProjectDetail } from './pages/ProjectDetail';
 import { Settings } from './pages/Settings';
 import { Help } from './pages/Help';
+import { PublicProject } from './pages/PublicProject';
 import { useAuth } from './context/AuthContext';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -53,6 +54,9 @@ export default function App() {
           <Register />
         </PublicRoute>
       } />
+
+      {/* Public client portal - no sign-in required (must work in incognito) */}
+      <Route path="/public/:token" element={<PublicProject />} />
 
       {/* Protected routes */}
       <Route element={

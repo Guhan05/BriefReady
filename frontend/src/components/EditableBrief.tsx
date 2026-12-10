@@ -801,6 +801,12 @@ export function EditableBrief({
           }
         });
       }
+      if (brief.section_statuses) {
+        Object.entries(brief.section_statuses).forEach(([rawKey, status]) => {
+          const key = rawKey.toLowerCase().trim().replace(/\s+/g, '_');
+          statuses[key] = status as StatusType;
+        });
+      }
       sectionConfig.forEach(({ key }) => {
         if (!statuses[key]) {
           statuses[key] = hasMeaningfulValue(brief[key as keyof Brief]) ? 'confirmed' : 'tbc';
@@ -1029,7 +1035,13 @@ export function EditableBrief({
                         />
                       )}
                       {viewMode === 'checklist' && (
-                        <ChecklistView section={section} value={value} status={status} readOnly={readOnly} />
+                        <ChecklistView
+                          section={section}
+                          value={value}
+                          status={status}
+                          readOnly={readOnly}
+                          briefId={draftBrief?.id}
+                        />
                       )}
                     </div>
                   )}
@@ -1187,13 +1199,32 @@ function ChecklistView({
   value,
   status,
   readOnly,
+  briefId,
 }: {
   section: (typeof sectionConfig)[number];
   value: any;
   status: StatusType;
   readOnly: boolean;
+  briefId?: string;
 }) {
-  const [checkedKeys, setCheckedKeys] = useState<Set<string>>(new Set());
+  // Persist tick state per brief + section so checklist progress survives reloads.
+  const storageKey = `briefready:checklist:${briefId || 'draft'}:${section.key}`;
+  const [checkedKeys, setCheckedKeys] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      return new Set<string>(raw ? JSON.parse(raw) : []);
+    } catch {
+      return new Set<string>();
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(Array.from(checkedKeys)));
+    } catch {
+      // storage unavailable (private mode) - ticks remain in memory
+    }
+  }, [checkedKeys, storageKey]);
 
   const toggleKey = (k: string) => {
     setCheckedKeys((prev) => {
@@ -1260,6 +1291,9 @@ function ChecklistView({
                       <span>Format: {item.format || '<To be confirmed>'}</span>
                       <span>Due: {item.due_date || '<To be confirmed>'}</span>
                     </div>
+                    {item.source_quote && (
+                      <p className="mt-2 text-xs text-secondary-400 italic">Source: "{item.source_quote}"</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1349,6 +1383,20 @@ function ChecklistView({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <StatusBadge status={status} />
+        {(() => {
+          const totalItems =
+            section.type === 'requirements'
+              ? (value?.functional?.length || 0) + (value?.non_functional?.length || 0)
+              : Array.isArray(value)
+              ? value.length
+              : 0;
+          if (!totalItems) return null;
+          return (
+            <span className="text-xs text-secondary-500">
+              {checkedKeys.size}/{totalItems} done · saved automatically
+            </span>
+          );
+        })()}
       </div>
       {renderChecklist()}
     </div>

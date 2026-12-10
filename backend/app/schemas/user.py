@@ -43,8 +43,8 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     company_name: Optional[str] = None
-    role: Optional[UserRole] = None
-    is_active: Optional[bool] = None
+    # Role and is_active removed to prevent privilege escalation
+    # These should only be changed by admin users through dedicated admin endpoints
 
 
 class UserInDB(UserBase):

@@ -31,13 +31,16 @@ Agencies and freelancers waste countless hours clarifying vague client requests.
 - ✅ User authentication (JWT)
 
 ### Round 2 - Collaboration & Polish
-- 📋 Real-time collaboration on clarifications
-- 📋 Client portal for answering questions
-- 📋 Brief editing with change tracking
-- 📋 Export to PDF, DOCX, Markdown, JSON
+- ✅ Client portal (magic link) for answering questions - no sign-in required
+- ✅ Single unified question list with answered/unanswered states
+- ✅ Brief editing with section status tracking (confirmed / unclear / missing)
+- ✅ Export to PDF, DOCX, Markdown, JSON
+- ✅ Persistent task checklist derived from deliverables & requirements
+- ✅ Per-deliverable source citations (traceability to the client request)
+- ✅ Explicit finalize step (no silent auto-finalization)
 - 📋 Project templates by type
 - 📋 Team/workspace management
-- 📋 Notification system
+- 📋 Email notifications
 
 ### Round 3 - Intelligence & Integrations
 - 🤖 Smart brief templates from historical data
@@ -61,7 +64,8 @@ Agencies and freelancers waste countless hours clarifying vague client requests.
                               ▼
                         ┌─────────────────┐
                         │   AI Services   │
-                        │   (OpenAI GPT-4)│
+                        │ gpt-4o-mini +   │
+                        │ rule-based NLP  │
                         └─────────────────┘
 ```
 
@@ -72,12 +76,12 @@ Agencies and freelancers waste countless hours clarifying vague client requests.
 | **Frontend** | React 18 + TypeScript | Type safety, ecosystem, performance |
 | **Build** | Vite | Fast HMR, optimized builds |
 | **Styling** | Tailwind CSS | Rapid UI development, consistent design |
-| **State** | Zustand | Lightweight, TypeScript-first |
+| **State** | React Context | Simple, built-in, no extra runtime |
 | **Forms** | React Hook Form + Zod | Performant, schema validation |
 | **Backend** | FastAPI | Async, auto-docs, Pydantic integration |
 | **Database** | PostgreSQL + SQLAlchemy 2.0 | Reliable, async support, migrations |
 | **Auth** | JWT (HS256) + bcrypt | Stateless, secure |
-| **AI** | OpenAI GPT-4 Turbo | Best-in-class reasoning for analysis |
+| **AI** | OpenAI `gpt-4o-mini` + rule-based fallback | Cost-effective; degrades gracefully without API credits |
 | **Deploy** | Docker + Docker Compose | Consistent environments |
 
 ### Most Challenging Technical Aspect
@@ -85,7 +89,8 @@ Agencies and freelancers waste countless hours clarifying vague client requests.
 **AI Prompt Engineering for Structured Output**: Getting consistent, well-structured JSON from LLMs for brief analysis requires careful prompt design, few-shot examples, and response validation. We address this with:
 - Strict JSON schema in prompts
 - Pydantic models for validation
-- Fallback mock analysis for development
+- Source-quote verification (hallucinated quotes are dropped)
+- A deterministic rule-based NLP fallback when the LLM is unavailable
 - Confidence scoring for each extracted section
 - Iterative refinement as clarifications are answered
 
@@ -95,7 +100,7 @@ Agencies and freelancers waste countless hours clarifying vague client requests.
 BriefReady/
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes/        # API endpoints (auth, projects)
+│   │   ├── api/routes/        # API endpoints (auth, projects, public)
 │   │   ├── core/              # Configuration
 │   │   ├── db/                # Database setup
 │   │   ├── models/            # SQLAlchemy models
@@ -188,6 +193,11 @@ Once running, visit:
 | POST | `/api/v1/projects/{id}/clarifications` | Add clarification question |
 | PATCH | `/api/v1/projects/{id}/clarifications/{cid}` | Answer clarification |
 | POST | `/api/v1/projects/{id}/regenerate-brief` | Regenerate brief with answers |
+| PATCH | `/api/v1/projects/{id}/brief` | Save brief edits / finalize |
+| POST | `/api/v1/projects/{id}/export` | Export brief (pdf/docx/md/json) |
+| POST | `/api/v1/projects/{id}/share` | Create a client magic-link token |
+| GET | `/api/v1/public/{token}` | Public questions (no auth) |
+| PATCH | `/api/v1/public/{token}/questions/{cid}` | Client answers a question (no auth) |
 
 ## 🎨 UI/UX Highlights
 
@@ -219,7 +229,7 @@ Once running, visit:
 - **Type validation**: Server-side extension + content checking
 
 ### Audit Logging
-- **Immutable audit trail** for all sensitive actions
+- **Append-only audit log** for sensitive actions (database-backed; not cryptographically immutable)
 - **Tracked events**: Auth, project CRUD, clarifications, brief generation
 - **Details captured**: User, IP, user-agent, request ID, success/failure
 - **Retention**: Configurable (default 365 days)
@@ -229,7 +239,7 @@ Once running, visit:
 - **Read-only root filesystem** for backend
 - **Secrets via environment variables** (never in code)
 - **HTTPS enforcement** in production
-- **Dependency scanning**: `pip-audit`, `safety`, `bandit` in CI
+- **Dependency scanning**: optional manual runs of `pip-audit`, `safety`, `bandit` (no CI workflow is configured)
 
 ### Running Security Checks
 

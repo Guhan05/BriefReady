@@ -159,11 +159,14 @@ export function Settings() {
                       id="email"
                       type="email"
                       className={cn('input pl-10', profileForm.formState.errors.email && 'input-error')}
+                      readOnly
+                      disabled
                     />
                   </div>
                   {profileForm.formState.errors.email && (
                     <p className="mt-1.5 text-sm text-red-600">{profileForm.formState.errors.email.message}</p>
                   )}
+                  <p className="mt-1.5 text-xs text-secondary-500">Email cannot be changed</p>
                 </div>
               </div>
 

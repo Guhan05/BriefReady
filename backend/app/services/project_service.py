@@ -195,11 +195,15 @@ class ProjectService:
         # Create versioned brief from analysis
         await self._create_brief_from_analysis(project, analysis)
 
-        # Replace unresolved clarifications to avoid duplicates on re-analysis, while preserving resolved ones
+        # Preserve user-added clarifications by checking source
+        # Only replace AI-generated clarifications, not user-added ones
         resolved_questions = {c.question.strip().lower() for c in project.clarifications if c.is_resolved}
+        
         for existing in list(project.clarifications):
             if not existing.is_resolved:
-                await self.db.delete(existing)
+                # Only delete AI-generated clarifications, preserve user-added ones
+                if existing.source == "ai":
+                    await self.db.delete(existing)
 
         for q in analysis.suggested_questions:
             q_text = (q.get("question") or "").strip()
@@ -212,6 +216,7 @@ class ProjectService:
                 priority=q.get("priority") or 2,
                 context=q.get("context"),
                 ai_suggested_answer=q.get("ai_suggested_answer"),
+                source="ai",  # Mark as AI-generated
             )
             self.db.add(clarification)
 
@@ -243,7 +248,7 @@ class ProjectService:
         brief = Brief(
             project_id=project.id,
             version=next_version,
-            title=f"{project.title} — Brief v{next_version}",
+            title=f"{project.title} - Brief v{next_version}",
             executive_summary=normalized.get("executive_summary"),
             objectives=normalized.get("objectives"),
             scope=normalized.get("scope"),
@@ -260,6 +265,10 @@ class ProjectService:
             content_requirements=normalized.get("content_requirements"),
             compliance_requirements=normalized.get("compliance_requirements"),
             generated_by_ai=(analysis.analysis_source == "openai"),
+            section_statuses={
+                section.title.lower().strip().replace(" ", "_"): section.status
+                for section in analysis.detected_sections
+            },
         )
 
         self.db.add(brief)
@@ -271,6 +280,7 @@ class ProjectService:
             select(Project)
             .options(selectinload(Project.briefs), selectinload(Project.clarifications))
             .where(Project.id == project_id)
+            .execution_options(populate_existing=True)
         )
         return result.scalar_one_or_none()
 
@@ -331,6 +341,7 @@ class ProjectService:
             category=clarification_data.category,
             priority=clarification_data.priority,
             context=clarification_data.context,
+            source="user",  # User-added questions must survive re-analysis
         )
 
         self.db.add(clarification)
@@ -346,6 +357,11 @@ class ProjectService:
         answered_by: str = "client",
         request: Request = None,
     ) -> Optional[Clarification]:
+        # Validate answered_by is one of the allowed values
+        valid_answered_by = ["client", "ai_suggestion", "user"]
+        if answered_by not in valid_answered_by:
+            raise ValueError(f"answered_by must be one of {valid_answered_by}, got: {answered_by}")
+        
         result = await self.db.execute(
             select(Clarification)
             .where(Clarification.id == clarification_id)
@@ -386,11 +402,12 @@ class ProjectService:
 
         unresolved = [c for c in project.clarifications if not c.is_resolved]
 
+        # Don't auto-finalize - let user decide when to finalize
+        # Just update status to show "Ready to finalize" if all questions resolved
         if not unresolved and project.clarifications and project.status == ProjectStatus.CLARIFYING:
-            project.status = ProjectStatus.FINALIZED
-            project.completed_at = datetime.now(timezone.utc)
-            await self.db.commit()
-            await self.regenerate_brief(project_id)
+            # Status remains CLARIFYING until user explicitly finalizes
+            # Frontend will show "Ready to finalize" banner
+            pass
 
     async def regenerate_brief(self, project_id: uuid.UUID, request: Request = None) -> Brief:
         """Regenerate brief with all clarification answers."""
@@ -443,7 +460,7 @@ class ProjectService:
         brief = Brief(
             project_id=project_id,
             version=new_version,
-            title=f"{project.title} — Brief v{new_version}",
+            title=f"{project.title} - Brief v{new_version}",
             executive_summary=normalized.get("executive_summary"),
             objectives=normalized.get("objectives"),
             scope=normalized.get("scope"),
@@ -670,6 +687,13 @@ class ProjectService:
                 status_tag = "Resolved" if c.is_resolved else "Pending"
                 lines.append(f"- [{status_tag} | {c.category}] Q: {c.question}")
                 lines.append(f"  A: {c.answer or '<To be confirmed>'}")
+            lines.append("")
+
+        # Add status markers for unclear/missing sections
+        if hasattr(brief, 'section_statuses') and brief.section_statuses:
+            lines.append("## Section Statuses")
+            for section, status in brief.section_statuses.items():
+                lines.append(f"- {section}: [{status}]")
             lines.append("")
 
         return lines

@@ -3,14 +3,17 @@ import logging
 from typing import Optional
 from pathlib import Path
 
+from app.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 
 class FileProcessor:
     """Process uploaded files to extract text content"""
-    
-    ALLOWED_EXTENSIONS = {'.pdf', '.docx', '.txt', '.md'}
-    MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+
+    # Pull limits from central settings so the API surface stays in one place.
+    ALLOWED_EXTENSIONS = set(settings.ALLOWED_EXTENSIONS)
+    MAX_FILE_SIZE = settings.MAX_FILE_SIZE
 
     @staticmethod
     def validate_file(file_path: str, file_size: int) -> tuple[bool, Optional[str]]:

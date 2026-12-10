@@ -19,6 +19,7 @@ from app.schemas.project import (
 from app.models.user import User
 from app.services.project_service import ProjectService
 from app.services.audit_service import audit_project_create
+from app.core.config import settings
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -54,6 +55,11 @@ async def create_project(
     filename = None
     if file:
         file_content = await file.read()
+        if len(file_content) > settings.MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds the maximum size of {settings.MAX_FILE_SIZE // (1024 * 1024)} MB",
+            )
         filename = file.filename
 
     try:
@@ -221,6 +227,26 @@ async def update_brief(
     if not updated:
         raise HTTPException(status_code=404, detail="Brief not found for this project")
     return updated
+
+
+@router.post("/{project_id}/share")
+async def create_share_link(
+    project_id: uuid.UUID,
+    current_user: User = Depends(get_current_active_user),
+    project_service: ProjectService = Depends(get_project_service),
+):
+    """Create (or reuse) a public magic-link token so a client can answer questions."""
+    project = await project_service.get_project(project_id)
+    if not project or project.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    if not project.share_token:
+        import secrets
+
+        project.share_token = secrets.token_urlsafe(24)
+        await project_service.db.commit()
+
+    return {"token": project.share_token, "path": f"/public/{project.share_token}"}
 
 
 @router.post("/{project_id}/export")

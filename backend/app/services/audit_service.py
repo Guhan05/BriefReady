@@ -59,11 +59,15 @@ class AuditService:
         )
         
         try:
-            async with self.db.begin_nested():
-                self.db.add(audit_log)
-                await self.db.flush()
+            self.db.add(audit_log)
+            await self.db.flush()
+            await self.db.commit()  # Persist immediately so audit trails survive later rollbacks
         except Exception as e:
             logger.error(f"Failed to write audit log: {e}")
+            try:
+                await self.db.rollback()
+            except Exception:
+                pass
             # Don't raise - audit logging should never break the main flow
         
         return audit_log

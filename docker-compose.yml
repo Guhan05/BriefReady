@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   postgres:
@@ -36,7 +35,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --proxy-headers --forwarded-allow-ips="*"
     # Security: run as non-root
     user: "1000:1000"
     # Security: read-only root filesystem (except for /app and /tmp)
