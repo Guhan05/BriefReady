@@ -47,6 +47,17 @@ export interface Project {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  progress?: ProjectProgress;
+}
+
+export interface ProjectProgress {
+  clarifications_resolved: number;
+  clarifications_total: number;
+  clarifications_percentage: number;
+  sections_filled: number;
+  sections_total: number;
+  sections_percentage: number;
+  overall_percentage: number;
 }
 
 export interface ProjectCreate {

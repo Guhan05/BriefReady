@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
+import { Projects } from './pages/Projects';
 import { NewProject } from './pages/NewProject';
 import { ProjectDetail } from './pages/ProjectDetail';
 import { Settings } from './pages/Settings';
@@ -60,7 +61,7 @@ export default function App() {
         </ProtectedRoute>
       }>
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/projects" element={<Dashboard />} />
+        <Route path="/projects" element={<Projects />} />
         <Route path="/projects/new" element={<NewProject />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />
         <Route path="/settings" element={<Settings />} />

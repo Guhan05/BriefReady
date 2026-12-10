@@ -76,7 +76,10 @@ function StatusBadge({ status }: { status: StatusType }) {
 function formatSpecText(val: any): string {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string') return val;
-  return JSON.stringify(val, null, 2);
+  if (typeof val === 'object') {
+    return Object.entries(val).map(([key, value]) => `${key}: ${value}`).join('\n');
+  }
+  return String(val);
 }
 
 function hasMeaningfulValue(value: any): boolean {
@@ -1099,15 +1102,20 @@ function DraftBriefPreview({
                     {typeof item === 'object'
                       ? item.name
                         ? `${item.name}${item.description ? ` — ${item.description}` : ''}`
-                        : JSON.stringify(item)
+                        : item.description || item.category || item.format || JSON.stringify(item)
                       : String(item)}
                   </li>
                 ))}
               </ul>
             ) : typeof val === 'object' ? (
-              <pre className="text-xs bg-secondary-50 p-3 rounded border border-secondary-200 overflow-x-auto">
-                {JSON.stringify(val, null, 2)}
-              </pre>
+              <div className="text-sm text-secondary-700 space-y-2">
+                {Object.entries(val).map(([key, value]) => (
+                  <div key={key}>
+                    <span className="font-medium capitalize">{key.replace(/_/g, ' ')}: </span>
+                    {Array.isArray(value) ? value.join(', ') : String(value)}
+                  </div>
+                ))}
+              </div>
             ) : (
               <p className="text-sm text-secondary-700 whitespace-pre-wrap">{String(val)}</p>
             )}
@@ -1125,7 +1133,7 @@ function SectionEditor({
   status,
   readOnly,
 }: {
-  section: (typeof sectionConfig)[number];
+  section: { key: string; label: string; icon: any; type: string };
   value: any;
   onChange: (val: any) => void;
   status: StatusType;
@@ -1218,7 +1226,7 @@ function ChecklistView({
                   className="mt-1 w-4 h-4 text-primary-600 border-secondary-300 rounded focus:ring-primary-500"
                 />
                 <span className={cn('text-secondary-900 text-sm', checkedKeys.has(k) && 'line-through text-secondary-400')}>
-                  {typeof item === 'object' ? JSON.stringify(item) : item}
+                  {typeof item === 'object' ? (item.name || item.description || item.category || item.format || JSON.stringify(item)) : item}
                 </span>
               </li>
             );
@@ -1322,9 +1330,18 @@ function ChecklistView({
     }
 
     return (
-      <pre className="whitespace-pre-wrap bg-secondary-50 p-4 rounded-lg text-sm text-secondary-700 overflow-x-auto">
-        {typeof value === 'object' ? JSON.stringify(value, null, 2) : value}
-      </pre>
+      <div className="bg-secondary-50 p-4 rounded-lg text-sm text-secondary-700">
+        {typeof value === 'object' ? (
+          <div className="space-y-2">
+            {Object.entries(value).map(([key, val]) => (
+              <div key={key}>
+                <span className="font-medium capitalize">{key.replace(/_/g, ' ')}: </span>
+                {Array.isArray(val) ? val.join(', ') : String(val)}
+              </div>
+            ))}
+          </div>
+        ) : value}
+      </div>
     );
   };
 
