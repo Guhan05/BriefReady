@@ -1,0 +1,546 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R] /Count 5 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2628 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+(BriefReady - Round 2 Submission) Tj
+0 -24 Td
+/F1 10 Tf
+(BriefReady - Round 2 Submission) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(**Team:** BriefBuilders) Tj
+0 -14 Td
+(**Event:** TryHackMe / TryHackingMe Hackathon) Tj
+0 -14 Td
+(**Date:** December 2026) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(1. Links) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(| Item | Link |) Tj
+0 -14 Td
+(|------|------|) Tj
+0 -14 Td
+(| **Live demo \(incognito, no sign-in needed to view\)** | https://psi-pressed-terminals-) Tj
+0 -14 Td
+(prediction.trycloudflare.com |) Tj
+0 -14 Td
+(| **Source repository** | https://github.com/Guhan05/BriefReady |) Tj
+0 -14 Td
+(| **Permanent deploy guide** | [`DEPLOYMENT.md`]\(../DEPLOYMENT.md\) /) Tj
+0 -14 Td
+([`render.yaml`]\(../render.yaml\) |) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(> The demo URL is a Cloudflare quick tunnel kept alive for judging. For a) Tj
+0 -14 Td
+(> permanent link, deploy with the included `render.yaml` \(one click\) - see) Tj
+0 -14 Td
+(> `DEPLOYMENT.md`. The production bundle calls the API through a relative) Tj
+0 -14 Td
+(> `/api/v1` path, so it works on any domain without rebuilds.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Demo flow: **Register -> create project \(paste a vague client request\) ->) Tj
+0 -14 Td
+(Analyze -> answer questions \(or use the client magic link\) -> edit/tick the) Tj
+0 -14 Td
+(brief -> export PDF/DOCX/Markdown/JSON.**) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(No OpenAI credits are required to demo: when the OpenAI call is unavailable the) Tj
+0 -14 Td
+(app automatically runs its deterministic rule-based analyzer and labels the) Tj
+0 -14 Td
+(result with a "fallback analysis" banner.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(2. What was completed in Round 2) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(All items below are implemented and wired end-to-end \(UI + API + database\).) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Core workflow) Tj
+0 -14 Td
+(- [x] JWT auth with register/login, protected routes, logout.) Tj
+0 -14 Td
+(- [x] Create projects from pasted text or an uploaded PDF/DOCX/TXT/MD file.) Tj
+0 -14 Td
+(- [x] AI analysis \(OpenAI `gpt-4o-mini`\) **plus** a rule-based NLP fallback.) Tj
+0 -14 Td
+(- [x] Structured analysis: detected sections, confidence per section,) Tj
+0 -14 Td
+(      confirmed/unclear/missing status, missing-information list, ambiguities,) Tj
+0 -14 Td
+(      vague-term detection, assumptions, risks.) Tj
+0 -14 Td
+(- [x] Prioritized clarification questions persisted to the database.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Single, unified question list) Tj
+0 -14 Td
+(- [x] The former "Questions" and "Client Q&A" tabs are merged into **one**) Tj
+0 -14 Td
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3038 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 10 Tf
+(      question list backed by the `clarifications` table.) Tj
+0 -14 Td
+(- [x] Answered and unanswered states are shown in the same view.) Tj
+0 -14 Td
+(- [x] Questions are ordered by priority; the first **5** are shown with a) Tj
+0 -14 Td
+(      **"Show all N questions"** control.) Tj
+0 -14 Td
+(- [x] Every question records its provenance \(`ai` vs `user`\); re-analysis only) Tj
+0 -14 Td
+(      replaces AI questions and never deletes user-added or answered ones.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Client portal \(magic link, no sign-in\)) Tj
+0 -14 Td
+(- [x] "Share with client" generates a per-project token \(`POST /projects/{id}/share`\).) Tj
+0 -14 Td
+(- [x] Public page `/public/:token` loads the project's questions and lets the) Tj
+0 -14 Td
+(      client answer them without an account \(`GET/PATCH /public/{token}`\).) Tj
+0 -14 Td
+(- [x] Public endpoints are separate from authenticated project routes and only) Tj
+0 -14 Td
+(      expose questions for the token's project.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Review, edit, finalize) Tj
+0 -14 Td
+(- [x] Split-view review: original request on one side with detected terms) Tj
+0 -14 Td
+(      highlighted using word boundaries; analysis on the other.) Tj
+0 -14 Td
+(- [x] Editable structured brief with per-section Confirmed/Unclear/Missing) Tj
+0 -14 Td
+(      status badges loaded from the persisted `section_statuses`.) Tj
+0 -14 Td
+(- [x] **Explicit finalize** step. Status stays `clarifying` until the user) Tj
+0 -14 Td
+(      clicks "Finalize Brief" - no silent auto-finalization.) Tj
+0 -14 Td
+(- [x] "Ready to finalize" banner appears only when every question is answered.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Traceability + checklist) Tj
+0 -14 Td
+(- [x] Each deliverable carries a `source_quote` back to the sentence in the) Tj
+0 -14 Td
+(      client request that produced it.) Tj
+0 -14 Td
+(- [x] Section-level source quotes are verified against the original text;) Tj
+0 -14 Td
+(      quotes that do not appear in the request are dropped and a `confirmed`) Tj
+0 -14 Td
+(      section is downgraded to `unclear`.) Tj
+0 -14 Td
+(- [x] A task checklist view derived from deliverables / requirements / timeline.) Tj
+0 -14 Td
+(      Tick state is persisted per brief + section so it survives reloads.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Export & UX) Tj
+0 -14 Td
+(- [x] Export to **PDF, DOCX, Markdown, JSON** \(PDF generated server-side with) Tj
+0 -14 Td
+(      no external binary; DOCX via `python-docx`\).) Tj
+0 -14 Td
+(- [x] Toast notifications, delete-with-confirmation, pagination, empty states.) Tj
+0 -14 Td
+(- [x] Responsive layout, accessible controls, security headers.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(3. Technical / implementation details) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Stack) Tj
+0 -14 Td
+(| Layer | Choice |) Tj
+0 -14 Td
+(|-------|--------|) Tj
+0 -14 Td
+(| Frontend | React 18 + TypeScript + Vite + Tailwind CSS |) Tj
+0 -14 Td
+(| State | React Context \(Auth, Projects\) |) Tj
+0 -14 Td
+(| Backend | FastAPI + Pydantic v2 |) Tj
+0 -14 Td
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 3414 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 10 Tf
+(| DB | PostgreSQL 15 + SQLAlchemy 2.0 async \(`asyncpg`\) |) Tj
+0 -14 Td
+(| Auth | JWT \(HS256\) + bcrypt |) Tj
+0 -14 Td
+(| AI | OpenAI `gpt-4o-mini` with deterministic rule-based fallback |) Tj
+0 -14 Td
+(| Deploy | Docker Compose locally; Render blueprint for public hosting |) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Notable implementation decisions) Tj
+0 -14 Td
+(- **Grounded analysis.** The analyzer prompt forbids inventing facts and) Tj
+0 -14 Td
+(  requires `<To be confirmed>` for unknowns. Section quotes are normalised and) Tj
+0 -14 Td
+(  checked against the source text before being stored.) Tj
+0 -14 Td
+(- **Graceful degradation.** OpenAI failures \(quota, bad key, model access\) are) Tj
+0 -14 Td
+(  caught and turned into a rule-based analysis with a user-visible explanation,) Tj
+0 -14 Td
+(  instead of a 500 error.) Tj
+0 -14 Td
+(- **Idempotent schema upgrades.** On startup `init_db\(\)` runs) Tj
+0 -14 Td
+(  `create_all\(\)` then `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for columns) Tj
+0 -14 Td
+(  added after the first release \(`analysis_data`, `share_token`,) Tj
+0 -14 Td
+(  `clarifications.source`, `briefs.section_statuses`\). No manual migration) Tj
+0 -14 Td
+(  step is needed for the demo or the hosted deploy.) Tj
+0 -14 Td
+(- **Provenance-aware clarifications.** `Clarification.source` \(`ai` / `user`\)) Tj
+0 -14 Td
+(  plus resolved-state checks make re-analysis safe: user questions and answered) Tj
+0 -14 Td
+(  questions are preserved; only stale AI questions are replaced.) Tj
+0 -14 Td
+(- **Public/private split.** Magic-link routes live in `api/routes/public.py`) Tj
+0 -14 Td
+(  and never require a JWT; share tokens are random \(`secrets.token_urlsafe\(24\)`\)) Tj
+0 -14 Td
+(  and unique.) Tj
+0 -14 Td
+(- **Security hardening.** Production refuses to boot without a strong) Tj
+0 -14 Td
+(  `SECRET_KEY`; uploads are size-capped \(10 MB\) and extension-allowlisted;) Tj
+0 -14 Td
+(  CORS is an explicit allowlist; responses set CSP, HSTS \(prod\),) Tj
+0 -14 Td
+(  X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy.) Tj
+0 -14 Td
+(- **Reverse-proxy aware.** Uvicorn runs with `--proxy-headers`, and the) Tj
+0 -14 Td
+(  frontend calls the API through relative `/api/v1`, so the same image works) Tj
+0 -14 Td
+(  behind nginx, Render, Railway or a tunnel.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Data model \(key tables\)) Tj
+0 -14 Td
+(- `users` - account, role, hashed password.) Tj
+0 -14 Td
+(- `projects` - source request, type, status, `analysis_data` JSON,) Tj
+0 -14 Td
+(  `share_token`, client fields.) Tj
+0 -14 Td
+(- `briefs` - versioned structured brief, JSON sections,) Tj
+0 -14 Td
+(  `section_statuses`, `is_final`.) Tj
+0 -14 Td
+(- `clarifications` - question, category, priority, `source`, answer,) Tj
+0 -14 Td
+(  `answered_by`, `is_resolved`.) Tj
+0 -14 Td
+(- `audit_logs` - append-only record of sensitive actions.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Tests) Tj
+0 -14 Td
+(- Backend pytest suite runs against in-memory **SQLite \(`aiosqlite`\)** with) Tj
+0 -14 Td
+(  async fixtures; `10 passed`.) Tj
+0 -14 Td
+(- `npx tsc --noEmit` passes with zero TypeScript errors.) Tj
+0 -14 Td
+(- End-to-end API smoke test covers: register -> login -> create -> analyze ->) Tj
+0 -14 Td
+(  answer question -> re-analyze \(provenance preserved\) -> add user question ->) Tj
+0 -14 Td
+(  share link -> public answer -> finalize -> export -> delete.) Tj
+0 -14 Td
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 2926 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 10 Tf
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(4. Changes vs the original \(Round 1\) plan) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(| Original plan | What we actually built / changed | Why |) Tj
+0 -14 Td
+(|---------------|----------------------------------|-----|) Tj
+0 -14 Td
+(| Live AI analysis only | OpenAI **plus** rule-based fallback | The available key had no) Tj
+0 -14 Td
+(credits; the demo must still work |) Tj
+0 -14 Td
+(| `gpt-4-turbo`, temp 0.3 | `gpt-4o-mini`, temp 0.2 | Cheaper/faster; better JSON) Tj
+0 -14 Td
+(adherence |) Tj
+0 -14 Td
+(| Separate "Questions" and "Client Q&A" tabs | One unified question list | Two lists) Tj
+0 -14 Td
+(drifted out of sync |) Tj
+0 -14 Td
+(| Client portal "coming in Round 2" | Real magic-link portal, no auth | Judges must be) Tj
+0 -14 Td
+(able to test without accounts |) Tj
+0 -14 Td
+(| Auto-finalize when all questions answered | Explicit "Finalize Brief" action | Auto-) Tj
+0 -14 Td
+(finalizing hid unanswered edits and felt destructive |) Tj
+0 -14 Td
+(| Mock analysis in dev / no audit persistence | Grounded rule-based fallback + persisted) Tj
+0 -14 Td
+(audit log | Need trustworthy, repeatable behaviour |) Tj
+0 -14 Td
+(| Zustand for state | React Context | Fewer moving parts; no unused dependency |) Tj
+0 -14 Td
+(| "Immutable" audit trail, Prometheus/Grafana, CI, GDPR purge \(claimed\) | Accurate) Tj
+0 -14 Td
+(scope: append-only DB audit log, no monitoring stack, no CI workflow | Removed unbuilt) Tj
+0 -14 Td
+(claims from docs to keep the submission honest |) Tj
+0 -14 Td
+(| Checklist stored in component state | Persisted per brief + section | Ticks were lost) Tj
+0 -14 Td
+(on every render |) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(5. Known limitations \(stated honestly\)) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(- OpenAI analysis needs credits; the shipped demo uses the rule-based analyzer.) Tj
+0 -14 Td
+(- The demo URL is a temporary tunnel; use the Render blueprint for a permanent link.) Tj
+0 -14 Td
+(- Checklist ticks persist in the browser \(per brief + section\), not yet synced) Tj
+0 -14 Td
+(  across devices.) Tj
+0 -14 Td
+(- No email delivery yet - "Share with client" produces a copyable link/template.) Tj
+0 -14 Td
+(- Audit logs are append-only in the database, not cryptographically tamper-proof.) Tj
+0 -14 Td
+(- No CI workflow; security scans are documented as optional manual runs.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(6. Three major Round 3 improvements) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(1. **Adaptive, memory-aware question generation.**) Tj
+0 -14 Td
+(   Learn from a team's past projects to rank which questions actually changed a) Tj
+0 -14 Td
+(   brief, auto-suggest answers with confidence, stop asking questions the) Tj
+0 -14 Td
+(   client has answered before, and use a small local model / embeddings so) Tj
+0 -14 Td
+(   analysis works with zero API credits.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 1546 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 10 Tf
+(2. **True server-side collaboration & task sync.**) Tj
+0 -14 Td
+(   Persist the task checklist and brief edits server-side with optimistic) Tj
+0 -14 Td
+(   updates and conflict handling; add real-time multi-user presence) Tj
+0 -14 Td
+(   \(WebSocket/SSE\), comment threads, and two-way sync to Jira/Linear/Notion so) Tj
+0 -14 Td
+(   a finalized brief becomes tracked tasks in one click.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(3. **Production deployment, observability & compliance.**) Tj
+0 -14 Td
+(   One-click infrastructure-as-code deploy with HTTPS, automated backups,) Tj
+0 -14 Td
+(   structured logs and metrics/tracing \(OpenTelemetry -> Prometheus/Grafana\),) Tj
+0 -14 Td
+(   a real CI/CD pipeline \(build, `tsc`, pytest, Trivy\) and a documented data) Tj
+0 -14 Td
+(   lifecycle \(export/delete/GDPR purge\) with role-based admin controls.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(---) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(7. How to run locally) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(```bash) Tj
+0 -14 Td
+(git clone https://github.com/Guhan05/BriefReady.git) Tj
+0 -14 Td
+(cd BriefReady) Tj
+0 -14 Td
+(cp .env.example .env        # optional: add OPENAI_API_KEY \(otherwise fallback\)) Tj
+0 -14 Td
+(docker compose up -d --build) Tj
+0 -14 Td
+(Frontend: http://localhost:3000) Tj
+0 -14 Td
+(API:      http://localhost:8000  \(docs at /docs when DEBUG=true\)) Tj
+0 -14 Td
+(```) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Backend tests:) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(```bash) Tj
+0 -14 Td
+(docker compose exec backend python -m pytest -q) Tj
+0 -14 Td
+(```) Tj
+0 -14 Td
+ET
+endstream
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000141 00000 n 
+0000000211 00000 n 
+0000000286 00000 n 
+0000000422 00000 n 
+0000003102 00000 n 
+0000003238 00000 n 
+0000006328 00000 n 
+0000006465 00000 n 
+0000009932 00000 n 
+0000010070 00000 n 
+0000013049 00000 n 
+0000013187 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+14786
+%%EOF
