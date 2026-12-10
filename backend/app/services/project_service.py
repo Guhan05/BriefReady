@@ -1,26 +1,121 @@
+import io
+import json
+import textwrap
 import uuid
 import logging
-from typing import List, Optional, Dict, Any
+from datetime import datetime, timezone
+from typing import List, Optional, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, update
+from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from fastapi import Request
 
-from app.models.project import Project, Brief, Clarification, ProjectStatus
+from app.models.project import Project, Brief, Clarification, ProjectStatus, ProjectType
+from app.models.audit import AuditAction
 from app.models.user import User
 from app.schemas.project import (
-    ProjectCreate, ProjectUpdate, ProjectResponse,
-    BriefAnalysis, ClarificationCreate, ClarificationResponse,
-    BriefResponse, ProjectWithAnalysis
+    ProjectCreate,
+    ProjectUpdate,
+    ProjectResponse,
+    BriefAnalysis,
+    BriefUpdate,
+    ClarificationCreate,
+    ClarificationResponse,
+    BriefResponse,
+    ProjectWithAnalysis,
 )
 from app.services.ai_analyzer import ai_analyzer
 from app.services.file_processor import FileProcessor
 from app.services.audit_service import (
-    AuditService, audit_project_create, audit_project_analyze,
-    audit_clarification_answer, audit_brief_generate
+    AuditService,
+    audit_project_analyze,
+    audit_clarification_answer,
+    audit_brief_generate,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _is_meaningful(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, str):
+        stripped = value.strip()
+        return bool(stripped) and stripped != "<To be confirmed>"
+    if isinstance(value, list):
+        return any(_is_meaningful(item) for item in value)
+    if isinstance(value, dict):
+        if "total" in value and "items" in value:
+            return bool(value.get("total")) or any(_is_meaningful(i) for i in (value.get("items") or []))
+        return any(_is_meaningful(v) for v in value.values())
+    return bool(value)
+
+
+def _render_simple_pdf(title: str, lines: List[str]) -> bytes:
+    """Generate a valid multi-page PDF using standard Helvetica fonts (no external deps)."""
+    wrapped: List[str] = []
+    for raw in lines:
+        if not raw.strip():
+            wrapped.append("")
+            continue
+        for sub in textwrap.wrap(raw, width=88, replace_whitespace=False):
+            wrapped.append(sub)
+
+    lines_per_page = 48
+    pages = [wrapped[i : i + lines_per_page] for i in range(0, max(1, len(wrapped)), lines_per_page)]
+
+    def pdf_escape(s: str) -> str:
+        safe = s.encode("latin-1", "replace").decode("latin-1")
+        return safe.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    objects: List[bytes] = []
+    # 1: Catalog, 2: Pages, 3: Font (Helvetica), 4: Bold Font
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    page_obj_ids = [5 + i * 2 for i in range(len(pages))]
+    kids_str = " ".join(f"{pid} 0 R" for pid in page_obj_ids)
+    objects.append(f"2 0 obj\n<< /Type /Pages /Kids [{kids_str}] /Count {len(pages)} >>\nendobj\n".encode("ascii"))
+    objects.append(b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    objects.append(b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n")
+
+    for page_idx, page_lines in enumerate(pages):
+        page_id = 5 + page_idx * 2
+        content_id = page_id + 1
+        stream_cmds = ["BT", "/F2 14 Tf", "50 760 Td"]
+        if page_idx == 0:
+            stream_cmds.append(f"({pdf_escape(title)}) Tj")
+            stream_cmds.append("0 -24 Td")
+        stream_cmds.append("/F1 10 Tf")
+        for line in page_lines:
+            stream_cmds.append(f"({pdf_escape(line)}) Tj")
+            stream_cmds.append("0 -14 Td")
+        stream_cmds.append("ET")
+        stream_bytes = "\n".join(stream_cmds).encode("latin-1")
+
+        objects.append(
+            f"{page_id} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {content_id} 0 R >>\nendobj\n".encode("ascii")
+        )
+        objects.append(
+            f"{content_id} 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
+            + stream_bytes
+            + b"\nendstream\nendobj\n"
+        )
+
+    out = io.BytesIO()
+    out.write(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(out.tell())
+        out.write(obj)
+    xref_pos = out.tell()
+    out.write(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+    out.write(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        out.write(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.write(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return out.getvalue()
 
 
 class ProjectService:
@@ -28,26 +123,32 @@ class ProjectService:
         self.db = db
         self.audit = AuditService(db)
 
-    async def create_project(self, user_id: uuid.UUID, project_data: ProjectCreate, file_content: bytes = None, filename: str = None) -> Project:
-        """Create a new project from a vague request"""
-        source_text = project_data.source_text
+    async def create_project(
+        self,
+        user_id: uuid.UUID,
+        project_data: ProjectCreate,
+        file_content: bytes = None,
+        filename: str = None,
+        auto_analyze: bool = False,
+    ) -> Project:
+        """Create a new project from a vague request."""
+        source_text = (project_data.source_text or "").strip() or None
         source_file_path = None
-        
-        # Process uploaded file if provided
+
         if file_content and filename:
             is_valid, error = FileProcessor.validate_file(filename, len(file_content))
             if not is_valid:
                 raise ValueError(error)
-            
+
             source_file_path = FileProcessor.save_uploaded_file(file_content, filename)
             try:
                 file_text = FileProcessor.extract_text(source_file_path)
                 if file_text.strip():
-                    source_text = (source_text or "") + "\n\n--- From uploaded file ---\n" + file_text
+                    prefix = f"{source_text}\n\n" if source_text else ""
+                    source_text = f"{prefix}--- From uploaded file ({filename}) ---\n{file_text.strip()}"
             except Exception as e:
                 logger.warning(f"Could not extract text from file: {e}")
 
-        # Create project
         project = Project(
             user_id=user_id,
             title=project_data.title,
@@ -61,92 +162,106 @@ class ProjectService:
             source_file_path=source_file_path,
             status=ProjectStatus.DRAFT,
         )
-        
+
         self.db.add(project)
         await self.db.commit()
         await self.db.refresh(project)
-        
-        # Audit log
-        # Note: request is not available here, would need to pass it from the route
-        # audit_project_create will be called from the route handler
-        
-        # Analyze the request
-        await self.analyze_project(project.id)
-        
+
+        if auto_analyze and source_text:
+            await self.analyze_project(project.id)
+            await self.db.refresh(project)
+
         return project
 
     async def analyze_project(self, project_id: uuid.UUID, request: Request = None) -> BriefAnalysis:
-        """Analyze project request and generate initial brief structure"""
+        """Analyze project request, persist analysis, create brief version, and queue clarifications."""
         project = await self.get_project(project_id)
         if not project:
             raise ValueError("Project not found")
-        
-        # Update status
+
         project.status = ProjectStatus.ANALYZING
         await self.db.commit()
-        
-        # Run AI analysis
+
         analysis = await ai_analyzer.analyze_request(
-            project.source_text or "",
-            project.project_type
+            project.source_text or project.description or "",
+            project.project_type,
         )
-        
-        # Create initial brief from analysis
-        brief = await self._create_brief_from_analysis(project.id, analysis)
-        
-        # Create clarification questions
+
+        # Persist full BriefAnalysis JSON on the project so GET /projects/{id} returns it
+        project.analysis_data = analysis.model_dump(mode="json")
+        if project.project_type == ProjectType.OTHER and analysis.project_type != ProjectType.OTHER:
+            project.project_type = analysis.project_type
+
+        # Create versioned brief from analysis
+        await self._create_brief_from_analysis(project, analysis)
+
+        # Replace unresolved clarifications to avoid duplicates on re-analysis, while preserving resolved ones
+        resolved_questions = {c.question.strip().lower() for c in project.clarifications if c.is_resolved}
+        for existing in list(project.clarifications):
+            if not existing.is_resolved:
+                await self.db.delete(existing)
+
         for q in analysis.suggested_questions:
+            q_text = (q.get("question") or "").strip()
+            if not q_text or q_text.lower() in resolved_questions:
+                continue
             clarification = Clarification(
                 project_id=project.id,
-                question=q["question"],
-                category=q["category"],
-                priority=q["priority"],
+                question=q_text,
+                category=q.get("category") or "scope",
+                priority=q.get("priority") or 2,
+                context=q.get("context"),
+                ai_suggested_answer=q.get("ai_suggested_answer"),
             )
             self.db.add(clarification)
-        
-        # Update project status
+
         project.status = ProjectStatus.CLARIFYING
+        project.updated_at = datetime.now(timezone.utc)
         await self.db.commit()
-        
-        # Audit log
+
         if request:
-            # Get user from project
-            from app.models.user import User
             result = await self.db.execute(select(User).where(User.id == project.user_id))
             user = result.scalar_one_or_none()
             if user:
                 await audit_project_analyze(self.db, user, request, str(project.id))
-        
+
         return analysis
 
-    async def _create_brief_from_analysis(self, project_id: uuid.UUID, analysis: BriefAnalysis) -> Brief:
-        """Create a brief from AI analysis"""
-        brief_data = {}
+    async def _create_brief_from_analysis(self, project: Project, analysis: BriefAnalysis) -> Brief:
+        """Create a versioned, schema-normalized brief from AI analysis."""
+        raw_sections: Dict[str, Any] = {}
         for section in analysis.detected_sections:
-            brief_data[section.title.lower().replace(" ", "_")] = section.content
-        
+            key = section.title.lower().strip().replace(" ", "_")
+            raw_sections[key] = section.content
+
+        raw_sections.setdefault("assumptions", analysis.assumptions)
+        raw_sections.setdefault("risks", analysis.risks)
+        normalized = ai_analyzer.normalize_brief_fields(raw_sections)
+
+        next_version = max((b.version for b in project.briefs), default=0) + 1
+
         brief = Brief(
-            project_id=project_id,
-            version=1,
-            title=f"Brief v1 - {analysis.project_type.value.title()} Project",
-            executive_summary=brief_data.get("executive_summary"),
-            objectives=brief_data.get("objectives"),
-            scope=brief_data.get("scope"),
-            deliverables=brief_data.get("deliverables"),
-            requirements=brief_data.get("requirements"),
-            timeline=brief_data.get("timeline"),
-            budget_breakdown=brief_data.get("budget_breakdown"),
-            assumptions=analysis.assumptions,
-            risks=analysis.risks,
-            success_criteria=brief_data.get("success_criteria"),
-            stakeholders=brief_data.get("stakeholders"),
-            technical_specifications=brief_data.get("technical_specifications"),
-            design_requirements=brief_data.get("design_requirements"),
-            content_requirements=brief_data.get("content_requirements"),
-            compliance_requirements=brief_data.get("compliance_requirements"),
-            generated_by_ai=True,
+            project_id=project.id,
+            version=next_version,
+            title=f"{project.title} — Brief v{next_version}",
+            executive_summary=normalized.get("executive_summary"),
+            objectives=normalized.get("objectives"),
+            scope=normalized.get("scope"),
+            deliverables=normalized.get("deliverables"),
+            requirements=normalized.get("requirements"),
+            timeline=normalized.get("timeline"),
+            budget_breakdown=normalized.get("budget_breakdown"),
+            assumptions=normalized.get("assumptions"),
+            risks=normalized.get("risks"),
+            success_criteria=normalized.get("success_criteria"),
+            stakeholders=normalized.get("stakeholders"),
+            technical_specifications=normalized.get("technical_specifications"),
+            design_requirements=normalized.get("design_requirements"),
+            content_requirements=normalized.get("content_requirements"),
+            compliance_requirements=normalized.get("compliance_requirements"),
+            generated_by_ai=(analysis.analysis_source == "openai"),
         )
-        
+
         self.db.add(brief)
         await self.db.flush()
         return brief
@@ -160,39 +275,38 @@ class ProjectService:
         return result.scalar_one_or_none()
 
     async def get_user_projects(
-        self, 
-        user_id: uuid.UUID, 
-        page: int = 1, 
+        self,
+        user_id: uuid.UUID,
+        page: int = 1,
         page_size: int = 20,
-        status: Optional[ProjectStatus] = None
+        status: Optional[ProjectStatus] = None,
     ) -> tuple[List[Project], int]:
         query = select(Project).where(Project.user_id == user_id)
-        
+
         if status:
             query = query.where(Project.status == status)
-        
-        # Count total
+
         count_query = select(func.count()).select_from(query.subquery())
         total = await self.db.scalar(count_query)
-        
-        # Paginate
+
         query = query.order_by(Project.created_at.desc())
         query = query.offset((page - 1) * page_size).limit(page_size)
-        
+
         result = await self.db.execute(query)
         projects = result.scalars().all()
-        
-        return list(projects), total
+
+        return list(projects), total or 0
 
     async def update_project(self, project_id: uuid.UUID, project_data: ProjectUpdate) -> Optional[Project]:
         project = await self.get_project(project_id)
         if not project:
             return None
-        
+
         update_data = project_data.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(project, field, value)
-        
+        project.updated_at = datetime.now(timezone.utc)
+
         await self.db.commit()
         await self.db.refresh(project)
         return project
@@ -201,7 +315,7 @@ class ProjectService:
         project = await self.get_project(project_id)
         if not project:
             return False
-        
+
         await self.db.delete(project)
         await self.db.commit()
         return True
@@ -210,7 +324,7 @@ class ProjectService:
         project = await self.get_project(project_id)
         if not project:
             raise ValueError("Project not found")
-        
+
         clarification = Clarification(
             project_id=project_id,
             question=clarification_data.question,
@@ -218,73 +332,74 @@ class ProjectService:
             priority=clarification_data.priority,
             context=clarification_data.context,
         )
-        
+
         self.db.add(clarification)
         await self.db.commit()
         await self.db.refresh(clarification)
         return clarification
 
     async def answer_clarification(
-        self, 
-        clarification_id: uuid.UUID, 
-        answer: str, 
+        self,
+        project_id: uuid.UUID,
+        clarification_id: uuid.UUID,
+        answer: str,
         answered_by: str = "client",
-        request: Request = None
+        request: Request = None,
     ) -> Optional[Clarification]:
         result = await self.db.execute(
-            select(Clarification).where(Clarification.id == clarification_id)
+            select(Clarification)
+            .where(Clarification.id == clarification_id)
+            .where(Clarification.project_id == project_id)
         )
         clarification = result.scalar_one_or_none()
-        
+
         if not clarification:
             return None
-        
+
         clarification.answer = answer
         clarification.answered_by = answered_by
-        clarification.answered_at = func.now()
+        clarification.answered_at = datetime.now(timezone.utc)
         clarification.is_resolved = True
-        
+
         await self.db.commit()
         await self.db.refresh(clarification)
-        
-        # Audit log
+
         if request:
             project = await self.get_project(clarification.project_id)
             if project:
-                from app.models.user import User
-                result = await self.db.execute(select(User).where(User.id == project.user_id))
-                user = result.scalar_one_or_none()
+                user_res = await self.db.execute(select(User).where(User.id == project.user_id))
+                user = user_res.scalar_one_or_none()
                 if user:
-                    await audit_clarification_answer(self.db, user, request, str(project.id), str(clarification_id))
-        
-        # Check if all clarifications are resolved
+                    await audit_clarification_answer(
+                        self.db, user, request, str(project.id), str(clarification_id)
+                    )
+
         await self._check_and_update_project_status(clarification.project_id)
-        
+
         return clarification
 
     async def _check_and_update_project_status(self, project_id: uuid.UUID):
-        """Update project status based on clarification progress"""
+        """Update project status based on clarification progress."""
         project = await self.get_project(project_id)
         if not project:
             return
-        
+
         unresolved = [c for c in project.clarifications if not c.is_resolved]
-        
-        if not unresolved and project.status == ProjectStatus.CLARIFYING:
+
+        if not unresolved and project.clarifications and project.status == ProjectStatus.CLARIFYING:
             project.status = ProjectStatus.FINALIZED
+            project.completed_at = datetime.now(timezone.utc)
             await self.db.commit()
-            
-            # Regenerate brief with all answers
             await self.regenerate_brief(project_id)
 
     async def regenerate_brief(self, project_id: uuid.UUID, request: Request = None) -> Brief:
-        """Regenerate brief with all clarification answers"""
+        """Regenerate brief with all clarification answers."""
         project = await self.get_project(project_id)
         if not project:
             raise ValueError("Project not found")
-        
-        # Get current brief
-        current_brief = project.briefs[-1] if project.briefs else None
+
+        sorted_briefs = sorted(project.briefs, key=lambda b: b.version)
+        current_brief = sorted_briefs[-1] if sorted_briefs else None
         current_brief_dict = {}
         if current_brief:
             current_brief_dict = {
@@ -305,102 +420,324 @@ class ProjectService:
                 "content_requirements": current_brief.content_requirements,
                 "compliance_requirements": current_brief.compliance_requirements,
             }
-        
-        # Get answered clarifications
+
         clarifications = [
             {
                 "question": c.question,
                 "answer": c.answer,
                 "category": c.category,
             }
-            for c in project.clarifications if c.is_resolved
+            for c in project.clarifications
+            if c.is_resolved
         ]
-        
-        # Refine with AI
+
         refined_brief = await ai_analyzer.refine_brief_with_answers(
-            project.source_text or "",
+            project.source_text or project.description or "",
             current_brief_dict,
-            clarifications
+            clarifications,
         )
-        
-        # Create new version
+        normalized = ai_analyzer.normalize_brief_fields(refined_brief)
+
         new_version = (current_brief.version + 1) if current_brief else 1
-        
+
         brief = Brief(
             project_id=project_id,
             version=new_version,
-            title=f"Brief v{new_version} - {project.project_type.value.title()} Project",
-            executive_summary=refined_brief.get("executive_summary"),
-            objectives=refined_brief.get("objectives"),
-            scope=refined_brief.get("scope"),
-            deliverables=refined_brief.get("deliverables"),
-            requirements=refined_brief.get("requirements"),
-            timeline=refined_brief.get("timeline"),
-            budget_breakdown=refined_brief.get("budget_breakdown"),
-            assumptions=refined_brief.get("assumptions"),
-            risks=refined_brief.get("risks"),
-            success_criteria=refined_brief.get("success_criteria"),
-            stakeholders=refined_brief.get("stakeholders"),
-            technical_specifications=refined_brief.get("technical_specifications"),
-            design_requirements=refined_brief.get("design_requirements"),
-            content_requirements=refined_brief.get("content_requirements"),
-            compliance_requirements=refined_brief.get("compliance_requirements"),
+            title=f"{project.title} — Brief v{new_version}",
+            executive_summary=normalized.get("executive_summary"),
+            objectives=normalized.get("objectives"),
+            scope=normalized.get("scope"),
+            deliverables=normalized.get("deliverables"),
+            requirements=normalized.get("requirements"),
+            timeline=normalized.get("timeline"),
+            budget_breakdown=normalized.get("budget_breakdown"),
+            assumptions=normalized.get("assumptions"),
+            risks=normalized.get("risks"),
+            success_criteria=normalized.get("success_criteria"),
+            stakeholders=normalized.get("stakeholders"),
+            technical_specifications=normalized.get("technical_specifications"),
+            design_requirements=normalized.get("design_requirements"),
+            content_requirements=normalized.get("content_requirements"),
+            compliance_requirements=normalized.get("compliance_requirements"),
             generated_by_ai=True,
         )
-        
+
         self.db.add(brief)
+        project.updated_at = datetime.now(timezone.utc)
         await self.db.commit()
         await self.db.refresh(brief)
-        
-        # Audit log
+
         if request:
-            from app.models.user import User
-            result = await self.db.execute(select(User).where(User.id == project.user_id))
-            user = result.scalar_one_or_none()
+            user_res = await self.db.execute(select(User).where(User.id == project.user_id))
+            user = user_res.scalar_one_or_none()
             if user:
                 await audit_brief_generate(self.db, user, request, str(project.id), new_version)
-        
+
         return brief
+
+    async def update_brief(
+        self, project_id: uuid.UUID, brief_data: BriefUpdate, request: Request = None
+    ) -> Optional[Brief]:
+        """Persist user edits to the latest brief version."""
+        project = await self.get_project(project_id)
+        if not project or not project.briefs:
+            return None
+
+        latest_brief = sorted(project.briefs, key=lambda b: b.version)[-1]
+        payload = brief_data.model_dump(exclude_unset=True)
+
+        # Normalize structured JSON fields while allowing direct title/is_final updates
+        normalized = ai_analyzer.normalize_brief_fields(payload)
+        for key, value in payload.items():
+            if key in normalized:
+                setattr(latest_brief, key, normalized[key])
+            else:
+                setattr(latest_brief, key, value)
+
+        latest_brief.updated_at = datetime.now(timezone.utc)
+        latest_brief.generated_by_ai = False
+        project.updated_at = datetime.now(timezone.utc)
+        if payload.get("is_final"):
+            project.status = ProjectStatus.FINALIZED
+            project.completed_at = datetime.now(timezone.utc)
+
+        await self.db.commit()
+        await self.db.refresh(latest_brief)
+
+        if request:
+            user_res = await self.db.execute(select(User).where(User.id == project.user_id))
+            user = user_res.scalar_one_or_none()
+            if user:
+                await self.audit.log(
+                    action=AuditAction.BRIEF_UPDATE,
+                    user=user,
+                    request=request,
+                    resource_type="brief",
+                    resource_id=str(latest_brief.id),
+                    details={"project_id": str(project_id), "version": latest_brief.version},
+                )
+                await self.db.commit()
+
+        return latest_brief
+
+    async def export_brief(
+        self, project_id: uuid.UUID, export_format: str, include_unresolved: bool = False
+    ) -> Tuple[bytes, str, str]:
+        """Export the latest brief (and clarifications if requested) in pdf, docx, markdown, or json."""
+        project = await self.get_project(project_id)
+        if not project:
+            raise ValueError("Project not found")
+
+        sorted_briefs = sorted(project.briefs, key=lambda b: b.version)
+        brief = sorted_briefs[-1] if sorted_briefs else None
+        slug = "".join(c if c.isalnum() or c in "-_" else "_" for c in project.title).strip("_") or "brief"
+
+        if export_format == "json":
+            payload = {
+                "project": ProjectResponse.model_validate(project).model_dump(mode="json"),
+                "brief": BriefResponse.model_validate(brief).model_dump(mode="json") if brief else None,
+                "clarifications": [
+                    ClarificationResponse.model_validate(c).model_dump(mode="json")
+                    for c in project.clarifications
+                    if include_unresolved or c.is_resolved
+                ],
+            }
+            return json.dumps(payload, indent=2).encode("utf-8"), "application/json", f"{slug}.json"
+
+        lines = self._build_brief_lines(project, brief, include_unresolved)
+
+        if export_format == "markdown":
+            md_text = "\n".join(lines) + "\n"
+            return md_text.encode("utf-8"), "text/markdown; charset=utf-8", f"{slug}.md"
+
+        if export_format == "docx":
+            from docx import Document
+
+            doc = Document()
+            doc.add_heading(brief.title if brief else project.title, level=0)
+            for line in lines[1:]:
+                if line.startswith("## "):
+                    doc.add_heading(line[3:], level=1)
+                elif line.startswith("### "):
+                    doc.add_heading(line[4:], level=2)
+                elif line.startswith("- "):
+                    doc.add_paragraph(line[2:], style="List Bullet")
+                elif line.strip():
+                    doc.add_paragraph(line)
+            buf = io.BytesIO()
+            doc.save(buf)
+            return (
+                buf.getvalue(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                f"{slug}.docx",
+            )
+
+        if export_format == "pdf":
+            pdf_bytes = _render_simple_pdf(brief.title if brief else project.title, [l.lstrip("# ").strip() for l in lines])
+            return pdf_bytes, "application/pdf", f"{slug}.pdf"
+
+        raise ValueError(f"Unsupported export format: {export_format}")
+
+    @staticmethod
+    def _build_brief_lines(project: Project, brief: Optional[Brief], include_unresolved: bool) -> List[str]:
+        lines: List[str] = [
+            f"# {brief.title if brief else project.title}",
+            f"Project Type: {project.project_type.value} | Status: {project.status.value}",
+        ]
+        if project.client_name:
+            lines.append(f"Client: {project.client_name}")
+        lines.append("")
+
+        if not brief:
+            lines.append("No brief generated yet. Original request:")
+            lines.append(project.source_text or "<To be confirmed>")
+            return lines
+
+        lines.extend(["## Executive Summary", brief.executive_summary or "<To be confirmed>", ""])
+
+        def add_list(heading: str, items: Optional[List[str]]):
+            lines.append(f"## {heading}")
+            if items:
+                for item in items:
+                    lines.append(f"- {item}")
+            else:
+                lines.append("- <To be confirmed>")
+            lines.append("")
+
+        add_list("Objectives", brief.objectives)
+
+        lines.append("## Scope")
+        scope = brief.scope or {}
+        lines.append("### In Scope")
+        for s in scope.get("in_scope") or ["<To be confirmed>"]:
+            lines.append(f"- {s}")
+        lines.append("### Out of Scope")
+        for s in scope.get("out_of_scope") or ["<To be confirmed>"]:
+            lines.append(f"- {s}")
+        lines.append("")
+
+        lines.append("## Deliverables")
+        if brief.deliverables:
+            for d in brief.deliverables:
+                lines.append(f"- {d.get('name', 'Deliverable')}: {d.get('description', '')} (Due: {d.get('due_date') or '<To be confirmed>'})")
+        else:
+            lines.append("- <To be confirmed>")
+        lines.append("")
+
+        lines.append("## Requirements")
+        reqs = brief.requirements or {}
+        lines.append("### Functional")
+        for r in reqs.get("functional") or ["<To be confirmed>"]:
+            lines.append(f"- {r}")
+        lines.append("### Non-Functional")
+        for r in reqs.get("non_functional") or ["<To be confirmed>"]:
+            lines.append(f"- {r}")
+        lines.append("")
+
+        lines.append("## Timeline")
+        if brief.timeline:
+            for t in brief.timeline:
+                lines.append(f"- {t.get('name', 'Phase')}: {t.get('description', '')} ({t.get('start_date') or 'TBD'} - {t.get('end_date') or 'TBD'})")
+        else:
+            lines.append("- <To be confirmed>")
+        lines.append("")
+
+        lines.append("## Budget Breakdown")
+        budget = brief.budget_breakdown or {}
+        lines.append(f"Total: {budget.get('currency', 'USD')} {budget.get('total', 0)}")
+        for item in budget.get("items") or []:
+            lines.append(f"- {item.get('category', 'Item')}: {item.get('description', '')} ({item.get('amount', 0)})")
+        lines.append("")
+
+        lines.append("## Stakeholders")
+        if brief.stakeholders:
+            for st in brief.stakeholders:
+                lines.append(f"- {st.get('name', '<To be confirmed>')} ({st.get('role', 'Role')}): {st.get('responsibility', '')}")
+        else:
+            lines.append("- <To be confirmed>")
+        lines.append("")
+
+        add_list("Assumptions", brief.assumptions)
+        add_list("Risks", brief.risks)
+        add_list("Success Criteria", brief.success_criteria)
+
+        clarifications = [
+            c for c in project.clarifications if include_unresolved or c.is_resolved
+        ]
+        if clarifications:
+            lines.append("## Clarification Q&A")
+            for c in clarifications:
+                status_tag = "Resolved" if c.is_resolved else "Pending"
+                lines.append(f"- [{status_tag} | {c.category}] Q: {c.question}")
+                lines.append(f"  A: {c.answer or '<To be confirmed>'}")
+            lines.append("")
+
+        return lines
 
     async def get_project_with_analysis(self, project_id: uuid.UUID) -> Optional[ProjectWithAnalysis]:
         project = await self.get_project(project_id)
         if not project:
             return None
-        
-        # Get latest brief
-        brief = project.briefs[-1] if project.briefs else None
-        
-        # Calculate progress
-        total_clarifications = len(project.clarifications)
-        resolved_clarifications = len([c for c in project.clarifications if c.is_resolved])
-        
+
+        sorted_briefs = sorted(project.briefs, key=lambda b: b.version)
+        brief = sorted_briefs[-1] if sorted_briefs else None
+
+        sorted_clarifications = sorted(
+            project.clarifications,
+            key=lambda c: (c.priority or 2, c.created_at or datetime.min.replace(tzinfo=timezone.utc)),
+        )
+
+        # Reconstruct persisted BriefAnalysis
+        analysis: Optional[BriefAnalysis] = None
+        if project.analysis_data:
+            try:
+                analysis = BriefAnalysis(**project.analysis_data)
+            except Exception as e:
+                logger.warning(f"Could not deserialize stored analysis_data for {project_id}: {e}")
+
+        total_clarifications = len(sorted_clarifications)
+        resolved_clarifications = len([c for c in sorted_clarifications if c.is_resolved])
+
         sections = [
-            "executive_summary", "objectives", "scope", "deliverables",
-            "requirements", "timeline", "budget_breakdown", "assumptions",
-            "risks", "success_criteria", "stakeholders"
+            "executive_summary",
+            "objectives",
+            "scope",
+            "deliverables",
+            "requirements",
+            "timeline",
+            "budget_breakdown",
+            "assumptions",
+            "risks",
+            "success_criteria",
+            "stakeholders",
         ]
         filled_sections = 0
         if brief:
             for section in sections:
                 value = getattr(brief, section)
-                if value and (isinstance(value, list) and len(value) > 0 or isinstance(value, dict) and len(value) > 0 or isinstance(value, str) and value.strip()):
+                if _is_meaningful(value):
                     filled_sections += 1
-        
+
         progress = {
             "clarifications_resolved": resolved_clarifications,
             "clarifications_total": total_clarifications,
-            "clarifications_percentage": (resolved_clarifications / total_clarifications * 100) if total_clarifications > 0 else 100,
+            "clarifications_percentage": (
+                (resolved_clarifications / total_clarifications * 100) if total_clarifications > 0 else 100
+            ),
             "sections_filled": filled_sections,
             "sections_total": len(sections),
             "sections_percentage": (filled_sections / len(sections) * 100),
             "overall_percentage": (
                 (resolved_clarifications / total_clarifications * 0.5 + filled_sections / len(sections) * 0.5) * 100
-            ) if total_clarifications > 0 else (filled_sections / len(sections) * 100),
+            )
+            if total_clarifications > 0
+            else (filled_sections / len(sections) * 100),
         }
-        
+
         return ProjectWithAnalysis(
             project=ProjectResponse.model_validate(project),
+            analysis=analysis,
             brief=BriefResponse.model_validate(brief) if brief else None,
-            clarifications=[ClarificationResponse.model_validate(c) for c in project.clarifications],
+            clarifications=[ClarificationResponse.model_validate(c) for c in sorted_clarifications],
             progress=progress,
         )

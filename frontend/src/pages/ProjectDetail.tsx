@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, Download, RefreshCw, 
-  MessageSquare, CheckCircle, AlertCircle, HelpCircle,
-  Target, Flag, Package, ListTodo, Calendar, DollarSign,
-  Users, Shield, Code, Palette, FileText, AlertTriangle, Plus,
-  Share2, Mail, Copy, Edit, Trash2
+import {
+  ArrowLeft,
+  Download,
+  RefreshCw,
+  MessageSquare,
+  CheckCircle,
+  AlertCircle,
+  HelpCircle,
+  Package,
+  Calendar,
+  DollarSign,
+  Users,
+  AlertTriangle,
+  Plus,
+  Trash2,
+  FileText,
+  Sparkles,
 } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
-import { cn, formatDate, getPriorityLabel, getStatusColor } from '../lib/utils';
-import type { Clarification, BriefSection, BriefAnalysis, Brief } from '../types';
+import { api } from '../services/api';
+import { cn, downloadBlob, formatDate, getErrorMessage, getPriorityLabel, getStatusColor } from '../lib/utils';
+import type { Clarification, BriefSection, Brief } from '../types';
 import { ReviewPanel } from '../components/ReviewPanel';
 import { EditableBrief } from '../components/EditableBrief';
 import { ClientQuestionsExport } from '../components/ClientQuestionsExport';
@@ -18,24 +30,26 @@ import { useToast } from '../components/Toast';
 export function ProjectDetail() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const { 
-    currentProject, 
-    isLoading, 
-    fetchProject, 
-    analyzeProject, 
-    answerClarification, 
+  const {
+    currentProject,
+    isLoading,
+    fetchProject,
+    analyzeProject,
+    answerClarification,
+    updateBrief,
     regenerateBrief,
     addClarification,
     deleteProject,
-    clearCurrentProject 
+    clearCurrentProject,
   } = useProjects();
   const { addToast } = useToast();
-  const [activeTab, setActiveTab] = useState<'overview' | 'brief' | 'clarifications' | 'analysis' | 'review' | 'questions'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'review' | 'brief' | 'questions' | 'clarifications' | 'analysis'>('overview');
   const [newQuestion, setNewQuestion] = useState('');
   const [newQuestionCategory, setNewQuestionCategory] = useState('scope');
+  const [newQuestionPriority, setNewQuestionPriority] = useState<1 | 2 | 3>(2);
   const [showAddQuestion, setShowAddQuestion] = useState(false);
-  const [editingBrief, setEditingBrief] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   useEffect(() => {
     if (projectId) {
@@ -53,12 +67,13 @@ export function ProjectDetail() {
   }
 
   const { project, analysis, brief, clarifications, progress } = currentProject;
-  const unresolvedClarifications = clarifications.filter(c => !c.is_resolved);
-  const resolvedClarifications = clarifications.filter(c => c.is_resolved);
+  const unresolvedClarifications = clarifications.filter((c) => !c.is_resolved);
+  const resolvedClarifications = clarifications.filter((c) => c.is_resolved);
 
   const handleAnswerClarification = async (clarification: Clarification, answer: string) => {
+    if (!answer.trim()) return;
     try {
-      await answerClarification(project.id, clarification.id, { answer, answered_by: 'client' });
+      await answerClarification(project.id, clarification.id, { answer: answer.trim(), answered_by: 'client' });
     } catch (error) {
       console.error('Failed to answer clarification:', error);
     }
@@ -68,9 +83,9 @@ export function ProjectDetail() {
     if (!newQuestion.trim()) return;
     try {
       await addClarification(project.id, {
-        question: newQuestion,
+        question: newQuestion.trim(),
         category: newQuestionCategory,
-        priority: 2,
+        priority: newQuestionPriority,
       });
       setNewQuestion('');
       setShowAddQuestion(false);
@@ -95,56 +110,67 @@ export function ProjectDetail() {
     }
   };
 
-  const handleSaveBrief = (updatedBrief: Brief) => {
-    // This would call an API to save the brief
-    console.log('Saving brief:', updatedBrief);
+  const handleSaveBrief = async (updatedBrief: Brief) => {
+    await updateBrief(project.id, {
+      title: updatedBrief.title,
+      executive_summary: updatedBrief.executive_summary,
+      objectives: updatedBrief.objectives,
+      scope: updatedBrief.scope,
+      deliverables: updatedBrief.deliverables,
+      requirements: updatedBrief.requirements,
+      timeline: updatedBrief.timeline,
+      budget_breakdown: updatedBrief.budget_breakdown,
+      assumptions: updatedBrief.assumptions,
+      risks: updatedBrief.risks,
+      success_criteria: updatedBrief.success_criteria,
+      stakeholders: updatedBrief.stakeholders,
+      technical_specifications: updatedBrief.technical_specifications,
+      design_requirements: updatedBrief.design_requirements,
+      content_requirements: updatedBrief.content_requirements,
+      compliance_requirements: updatedBrief.compliance_requirements,
+      is_final: updatedBrief.is_final,
+    });
   };
 
-  const handleExportBrief = (format: 'pdf' | 'docx' | 'markdown' | 'json') => {
-    console.log('Exporting brief as:', format);
-    // This would call the export API
+  const handleExportBrief = async (format: 'pdf' | 'docx' | 'markdown' | 'json') => {
+    setExportMenuOpen(false);
+    try {
+      const blob = await api.exportBrief(project.id, { format, include_unresolved: true });
+      const ext = format === 'markdown' ? 'md' : format;
+      const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'brief';
+      downloadBlob(blob, `${slug}.${ext}`);
+      addToast({ type: 'success', title: 'Brief exported', message: `Downloaded ${slug}.${ext}` });
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Export failed', message: getErrorMessage(err, 'Could not export brief') });
+    }
   };
 
-  const handleCopyAllQuestions = () => {
-    console.log('Copying all questions');
+  const handleCopyAllQuestions = async () => {
+    const qs = analysis?.suggested_questions || [];
+    if (qs.length === 0) return;
+    const text = qs
+      .map((q, i) => `Q${i + 1} [P${q.priority} | ${q.category}]: ${q.question}${q.context ? `\nContext: ${q.context}` : ''}`)
+      .join('\n\n');
+    await navigator.clipboard.writeText(text);
+    addToast({ type: 'success', title: 'Questions copied', message: `${qs.length} clarification questions copied to clipboard` });
   };
 
-  const handleEmailClient = async (questions: any[]) => {
-    console.log('Emailing client with questions:', questions);
+  const handleEmailClient = () => {
+    // Handled inside ClientQuestionsExport modal
   };
 
   const handleGenerateLink = async (): Promise<string | null> => {
-    // This would call an API to generate a shareable link
-    return `https://briefready.app/projects/${project.id}/client`;
+    return `${window.location.origin}/projects/${project.id}`;
   };
 
   const handleDelete = async () => {
     try {
       await deleteProject(project.id);
-      addToast({ type: 'success', title: 'Project deleted', message: 'Project has been deleted' });
       navigate('/dashboard');
-    } catch (err: any) {
-      addToast({ type: 'error', title: 'Delete failed', message: err.response?.data?.detail });
+    } catch {
+      // Error toast is already handled by ProjectContext
     }
     setConfirmDelete(false);
-  };
-
-  const sectionIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-    executive_summary: Target,
-    objectives: Flag,
-    scope: Package,
-    deliverables: Package,
-    requirements: ListTodo,
-    timeline: Calendar,
-    budget_breakdown: DollarSign,
-    stakeholders: Users,
-    assumptions: HelpCircle,
-    risks: AlertTriangle,
-    success_criteria: CheckCircle,
-    technical_specifications: Code,
-    design_requirements: Palette,
-    content_requirements: FileText,
-    compliance_requirements: Shield,
   };
 
   return (
@@ -157,7 +183,7 @@ export function ProjectDetail() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-secondary-900">{project.title}</h1>
-            <div className="flex items-center gap-3 mt-1">
+            <div className="flex items-center gap-3 mt-1 flex-wrap">
               <span className={cn('badge', getStatusColor(project.status))}>
                 {project.status.charAt(0).toUpperCase() + project.status.slice(1)}
               </span>
@@ -168,18 +194,39 @@ export function ProjectDetail() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={handleRegenerateBrief} className="btn-secondary" disabled={isLoading}>
-            <RefreshCw className="w-4 h-4 mr-2" /> Regenerate Brief
+        <div className="flex items-center gap-2 flex-wrap">
+          <button onClick={handleAnalyze} className="btn-secondary text-sm" disabled={isLoading}>
+            <Sparkles className="w-4 h-4 mr-1.5" /> {analysis ? 'Re-analyze' : 'Analyze'}
           </button>
-          <button className="btn-outline">
-            <Download className="w-4 h-4 mr-2" /> Export
+          <button onClick={handleRegenerateBrief} className="btn-secondary text-sm" disabled={isLoading || !brief}>
+            <RefreshCw className="w-4 h-4 mr-1.5" /> Regenerate Brief
           </button>
+          <div className="relative">
+            <button onClick={() => setExportMenuOpen(!exportMenuOpen)} className="btn-outline text-sm">
+              <Download className="w-4 h-4 mr-1.5" /> Export
+            </button>
+            {exportMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setExportMenuOpen(false)} />
+                <div className="absolute right-0 mt-2 w-40 bg-white border border-secondary-200 rounded-lg shadow-lg py-1 z-40">
+                  {(['markdown', 'pdf', 'docx', 'json'] as const).map((fmt) => (
+                    <button
+                      key={fmt}
+                      onClick={() => handleExportBrief(fmt)}
+                      className="w-full text-left px-4 py-2 text-sm text-secondary-700 hover:bg-secondary-50 uppercase"
+                    >
+                      Export as {fmt === 'markdown' ? 'MD' : fmt}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           {confirmDelete ? (
             <div className="flex items-center gap-2">
-              <span className="text-sm text-secondary-600">Delete project?</span>
+              <span className="text-sm text-secondary-600">Delete?</span>
               <button onClick={handleDelete} className="btn-danger text-sm px-3 py-1">
-                Yes, delete
+                Yes
               </button>
               <button onClick={() => setConfirmDelete(false)} className="btn-secondary text-sm px-3 py-1">
                 Cancel
@@ -197,6 +244,17 @@ export function ProjectDetail() {
         </div>
       </div>
 
+      {/* Warning banner when AI fell back to rule-based NLP */}
+      {analysis?.analysis_warning && (
+        <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+          <div className="text-sm text-amber-900">
+            <p className="font-semibold">Using Rule-Based NLP Fallback Analysis</p>
+            <p className="mt-0.5">{analysis.analysis_warning}</p>
+          </div>
+        </div>
+      )}
+
       {/* Progress Bar */}
       <div className="card p-4">
         <div className="flex items-center justify-between mb-2">
@@ -204,7 +262,7 @@ export function ProjectDetail() {
           <span className="text-sm font-semibold text-secondary-900">{Math.round(progress.overall_percentage)}%</span>
         </div>
         <div className="h-2 bg-secondary-100 rounded-full overflow-hidden">
-          <div 
+          <div
             className="h-full bg-primary-600 rounded-full transition-all duration-500"
             style={{ width: `${progress.overall_percentage}%` }}
           />
@@ -216,14 +274,19 @@ export function ProjectDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-secondary-200">
-        <nav className="flex gap-4" aria-label="Project tabs">
+      <div className="border-b border-secondary-200 overflow-x-auto">
+        <nav className="flex gap-2 sm:gap-4" aria-label="Project tabs">
           {[
             { id: 'overview', label: 'Overview', icon: MessageSquare },
             { id: 'review', label: 'Review', icon: CheckCircle, disabled: !analysis },
             { id: 'brief', label: 'Brief', icon: FileText, disabled: !brief },
-            { id: 'questions', label: `Questions (${unresolvedClarifications.length})`, icon: HelpCircle, badge: unresolvedClarifications.length > 0 },
-            { id: 'clarifications', label: `Client Q&A`, icon: MessageSquare },
+            {
+              id: 'questions',
+              label: `Questions (${analysis?.suggested_questions?.length || 0})`,
+              icon: HelpCircle,
+              badge: unresolvedClarifications.length > 0 ? unresolvedClarifications.length : undefined,
+            },
+            { id: 'clarifications', label: 'Client Q&A', icon: MessageSquare },
             { id: 'analysis', label: 'AI Analysis', icon: AlertCircle, disabled: !analysis },
           ].map((tab) => (
             <button
@@ -231,7 +294,7 @@ export function ProjectDetail() {
               onClick={() => !tab.disabled && setActiveTab(tab.id as any)}
               disabled={tab.disabled}
               className={cn(
-                'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors',
+                'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                 activeTab === tab.id
                   ? 'border-primary-600 text-primary-600'
                   : 'border-transparent text-secondary-500 hover:text-secondary-700 hover:border-secondary-300',
@@ -240,7 +303,7 @@ export function ProjectDetail() {
             >
               <tab.icon className="w-4 h-4" />
               {tab.label}
-              {tab.badge && (
+              {tab.badge !== undefined && (
                 <span className="ml-1 px-1.5 py-0.5 text-xs font-medium bg-primary-100 text-primary-700 rounded-full">
                   {tab.badge}
                 </span>
@@ -252,43 +315,43 @@ export function ProjectDetail() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <OverviewTab 
-          project={project} 
-          analysis={analysis} 
-          brief={brief} 
-          clarifications={clarifications}
-          progress={progress}
+        <OverviewTab
+          project={project}
+          analysis={analysis}
           onAnalyze={handleAnalyze}
           isAnalyzing={isLoading}
         />
       )}
 
-      {activeTab === 'review' && analysis && (
+      {activeTab === 'review' && (
         <ReviewPanel
           sourceText={project.source_text || ''}
           analysis={analysis}
           brief={brief}
-          onCopyQuestions={() => console.log('copy questions')}
-          onExportBrief={() => console.log('export brief')}
+          onAnalyze={handleAnalyze}
+          onCopyQuestions={handleCopyAllQuestions}
+          onExportBrief={() => handleExportBrief('markdown')}
         />
       )}
 
-      {activeTab === 'brief' && brief && (
+      {activeTab === 'brief' && (
         <EditableBrief
           brief={brief}
           analysis={analysis}
+          projectType={project.project_type}
           onSave={handleSaveBrief}
           onExport={handleExportBrief}
           readOnly={false}
         />
       )}
 
-      {activeTab === 'questions' && analysis && (
+      {activeTab === 'questions' && (
         <ClientQuestionsExport
           analysis={analysis}
           projectTitle={project.title}
           projectId={project.id}
-          onCopyAll={() => console.log('copy all')}
+          onAnalyze={handleAnalyze}
+          onCopyAll={handleCopyAllQuestions}
           onEmailClient={handleEmailClient}
           onGenerateLink={handleGenerateLink}
         />
@@ -304,40 +367,32 @@ export function ProjectDetail() {
           setNewQuestion={setNewQuestion}
           newQuestionCategory={newQuestionCategory}
           setNewQuestionCategory={setNewQuestionCategory}
+          newQuestionPriority={newQuestionPriority}
+          setNewQuestionPriority={setNewQuestionPriority}
           showAddQuestion={showAddQuestion}
           setShowAddQuestion={setShowAddQuestion}
           handleAddQuestion={handleAddQuestion}
         />
       )}
 
-      {activeTab === 'analysis' && analysis && (
-        <AnalysisTab analysis={analysis} />
-      )}
+      {activeTab === 'analysis' && analysis && <AnalysisTab analysis={analysis} />}
     </div>
   );
 }
 
-// Overview Tab
-function OverviewTab({ 
-  project, 
-  analysis, 
-  brief, 
-  clarifications, 
-  progress,
+function OverviewTab({
+  project,
+  analysis,
   onAnalyze,
-  isAnalyzing
+  isAnalyzing,
 }: {
   project: any;
   analysis: any;
-  brief: any;
-  clarifications: any[];
-  progress: any;
   onAnalyze: () => void;
   isAnalyzing: boolean;
 }) {
   return (
     <div className="space-y-6">
-      {/* Project Info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <InfoCard title="Project Type" value={project.project_type} icon={Package} />
         <InfoCard title="Client" value={project.client_name || 'Not specified'} icon={Users} />
@@ -347,7 +402,6 @@ function OverviewTab({
         <InfoCard title="Updated" value={formatDate(project.updated_at)} icon={Calendar} />
       </div>
 
-      {/* Source Text */}
       {project.source_text && (
         <div className="card p-6">
           <h3 className="text-lg font-semibold text-secondary-900 mb-3">Original Request</h3>
@@ -357,7 +411,6 @@ function OverviewTab({
         </div>
       )}
 
-      {/* Action Required */}
       {!analysis && (
         <div className="card p-6 bg-primary-50 border-primary-200">
           <div className="flex items-start gap-4">
@@ -365,8 +418,8 @@ function OverviewTab({
             <div>
               <h3 className="text-lg font-semibold text-primary-900">Action Required</h3>
               <p className="text-primary-700 mt-1">
-                This project hasn't been analyzed yet. Click the button below to have AI analyze the request 
-                and generate clarification questions.
+                This project hasn't been analyzed yet. Click below to analyze the request, flag ambiguities,
+                and generate prioritized clarification questions.
               </p>
               <button onClick={onAnalyze} disabled={isAnalyzing} className="btn-primary mt-4">
                 {isAnalyzing ? 'Analyzing...' : 'Analyze Project'}
@@ -376,31 +429,29 @@ function OverviewTab({
         </div>
       )}
 
-      {/* Quick Stats */}
       {analysis && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatCard 
-            title="Confidence" 
-            value={`${Math.round(analysis.confidence * 100)}%`} 
-            icon={CheckCircle} 
+          <StatCard
+            title="Confidence"
+            value={`${Math.round(analysis.confidence * 100)}%`}
+            icon={CheckCircle}
             color={analysis.confidence > 0.7 ? 'green' : analysis.confidence > 0.4 ? 'yellow' : 'red'}
           />
-          <StatCard 
-            title="Complexity" 
-            value={analysis.estimated_complexity} 
-            icon={AlertTriangle} 
+          <StatCard
+            title="Complexity"
+            value={analysis.estimated_complexity}
+            icon={AlertTriangle}
             color={analysis.estimated_complexity === 'high' ? 'red' : analysis.estimated_complexity === 'medium' ? 'yellow' : 'green'}
           />
-          <StatCard 
-            title="Est. Timeline" 
-            value={analysis.estimated_timeline || 'Unknown'} 
-            icon={Calendar} 
+          <StatCard
+            title="Est. Timeline"
+            value={analysis.estimated_timeline || '<To be confirmed>'}
+            icon={Calendar}
             color="blue"
           />
         </div>
       )}
 
-      {/* Assumptions & Risks */}
       {analysis && (analysis.assumptions.length > 0 || analysis.risks.length > 0) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {analysis.assumptions.length > 0 && (
@@ -441,7 +492,6 @@ function OverviewTab({
   );
 }
 
-// Clarifications Tab
 function ClarificationsTab({
   clarifications,
   unresolvedClarifications,
@@ -451,6 +501,8 @@ function ClarificationsTab({
   setNewQuestion,
   newQuestionCategory,
   setNewQuestionCategory,
+  newQuestionPriority,
+  setNewQuestionPriority,
   showAddQuestion,
   setShowAddQuestion,
   handleAddQuestion,
@@ -459,16 +511,21 @@ function ClarificationsTab({
   const [answerInputs, setAnswerInputs] = useState<Record<string, string>>({});
 
   const toggleExpanded = (id: string) => {
-    setExpandedAnswers(prev => ({ ...prev, [id]: !prev[id] }));
+    setExpandedAnswers((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
     <div className="space-y-6">
-      {/* Add Question Form */}
       <div className="card p-6">
         <h3 className="text-lg font-semibold text-secondary-900 mb-4">Add Clarification Question</h3>
         {showAddQuestion ? (
-          <form onSubmit={(e) => { e.preventDefault(); handleAddQuestion(); }} className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAddQuestion();
+            }}
+            className="space-y-4"
+          >
             <div>
               <label className="label">Question</label>
               <textarea
@@ -480,7 +537,7 @@ function ClarificationsTab({
                 required
               />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Category</label>
                 <select
@@ -498,6 +555,18 @@ function ClarificationsTab({
                   <option value="stakeholders">Stakeholders</option>
                 </select>
               </div>
+              <div>
+                <label className="label">Priority</label>
+                <select
+                  value={newQuestionPriority}
+                  onChange={(e) => setNewQuestionPriority(Number(e.target.value) as 1 | 2 | 3)}
+                  className="input"
+                >
+                  <option value={1}>High (1)</option>
+                  <option value={2}>Medium (2)</option>
+                  <option value={3}>Low (3)</option>
+                </select>
+              </div>
             </div>
             <div className="flex gap-2">
               <button type="submit" className="btn-primary">Add Question</button>
@@ -511,7 +580,6 @@ function ClarificationsTab({
         )}
       </div>
 
-      {/* Unresolved Clarifications */}
       {unresolvedClarifications.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-lg font-semibold text-secondary-900 flex items-center gap-2">
@@ -523,16 +591,17 @@ function ClarificationsTab({
               key={clarification.id}
               clarification={clarification}
               onAnswer={onAnswer}
-              expanded={false}
-              onToggleExpanded={() => {}}
-              answerInput={''}
-              onAnswerInputChange={() => {}}
+              expanded={Boolean(expandedAnswers[clarification.id])}
+              onToggleExpanded={() => toggleExpanded(clarification.id)}
+              answerInput={answerInputs[clarification.id] || ''}
+              onAnswerInputChange={(val: string) =>
+                setAnswerInputs((prev) => ({ ...prev, [clarification.id]: val }))
+              }
             />
           ))}
         </div>
       )}
 
-      {/* Resolved Clarifications */}
       {resolvedClarifications.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-lg font-semibold text-secondary-900 flex items-center gap-2">
@@ -566,14 +635,14 @@ function ClarificationsTab({
   );
 }
 
-function ClarificationCard({ 
-  clarification, 
-  onAnswer, 
-  expanded, 
-  onToggleExpanded, 
-  answerInput, 
+function ClarificationCard({
+  clarification,
+  onAnswer,
+  expanded,
+  onToggleExpanded,
+  answerInput = '',
   onAnswerInputChange,
-  isResolved 
+  isResolved,
 }: any) {
   const { label, color } = getPriorityLabel(clarification.priority);
 
@@ -581,7 +650,7 @@ function ClarificationCard({
     <div className="card p-6">
       <div className="flex items-start gap-4">
         <div className="flex-1">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-3 mb-2 flex-wrap">
             <span className={cn('badge', color)}>{label} Priority</span>
             <span className="badge badge-secondary">{clarification.category}</span>
             {clarification.context && (
@@ -589,23 +658,41 @@ function ClarificationCard({
             )}
           </div>
           <p className="text-secondary-900 font-medium">{clarification.question}</p>
-          
+
           {expanded && !isResolved && (
             <div className="mt-4 space-y-3">
+              {clarification.ai_suggested_answer && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-center justify-between gap-2">
+                  <span>Suggested: {clarification.ai_suggested_answer}</span>
+                  <button
+                    type="button"
+                    onClick={() => onAnswerInputChange?.(clarification.ai_suggested_answer)}
+                    className="text-blue-700 font-medium underline flex-shrink-0"
+                  >
+                    Use suggestion
+                  </button>
+                </div>
+              )}
               <textarea
                 value={answerInput}
-                onChange={(e) => onAnswerInputChange(e.target.value)}
+                onChange={(e) => onAnswerInputChange?.(e.target.value)}
                 rows={3}
                 className="input"
                 placeholder="Enter your answer..."
               />
-              <button
-                onClick={() => onAnswer(clarification, answerInput)}
-                disabled={!answerInput.trim()}
-                className="btn-primary"
-              >
-                Submit Answer
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => onAnswer(clarification, answerInput)}
+                  disabled={!answerInput.trim()}
+                  className="btn-primary"
+                >
+                  Submit Answer
+                </button>
+                <button type="button" onClick={onToggleExpanded} className="btn-secondary">
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
 
@@ -613,7 +700,8 @@ function ClarificationCard({
             <div className="mt-4 p-4 bg-green-50 rounded-lg">
               <div className="flex items-center gap-2 text-sm text-green-800 mb-2">
                 <CheckCircle className="w-4 h-4" />
-                Answered by {clarification.answered_by} on {formatDate(clarification.answered_at!)}
+                Answered by {clarification.answered_by || 'client'}
+                {clarification.answered_at ? ` on ${formatDate(clarification.answered_at)}` : ''}
               </div>
               <p className="text-green-700">{clarification.answer}</p>
             </div>
@@ -621,6 +709,7 @@ function ClarificationCard({
 
           {!expanded && !isResolved && (
             <button
+              type="button"
               onClick={onToggleExpanded}
               className="mt-3 text-sm text-primary-600 hover:text-primary-700 font-medium"
             >
@@ -633,18 +722,15 @@ function ClarificationCard({
   );
 }
 
-// Analysis Tab
 function AnalysisTab({ analysis }: { analysis: any }) {
   return (
     <div className="space-y-6">
-      {/* Confidence & Metadata */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard title="Confidence" value={`${Math.round(analysis.confidence * 100)}%`} icon={CheckCircle} color={analysis.confidence > 0.7 ? 'green' : 'yellow'} />
         <StatCard title="Project Type" value={analysis.project_type} icon={Package} color="blue" />
         <StatCard title="Complexity" value={analysis.estimated_complexity} icon={AlertTriangle} color={analysis.estimated_complexity === 'high' ? 'red' : 'yellow'} />
       </div>
 
-      {/* Detected Sections */}
       {analysis.detected_sections.length > 0 && (
         <div className="card p-6">
           <h3 className="text-lg font-semibold text-secondary-900 mb-4">Detected Sections</h3>
@@ -653,7 +739,23 @@ function AnalysisTab({ analysis }: { analysis: any }) {
               <div key={i} className="border border-secondary-200 rounded-lg p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
-                    <h4 className="font-medium text-secondary-900">{section.title}</h4>
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-medium text-secondary-900">{section.title}</h4>
+                      {section.status && (
+                        <span
+                          className={cn(
+                            'badge',
+                            section.status === 'confirmed'
+                              ? 'badge-success'
+                              : section.status === 'unclear'
+                              ? 'badge-warning'
+                              : 'badge-danger'
+                          )}
+                        >
+                          {section.status}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-3 mt-2">
                       <ConfidenceBar confidence={section.confidence} />
                       {section.missing_fields.length > 0 && (
@@ -665,19 +767,21 @@ function AnalysisTab({ analysis }: { analysis: any }) {
                   </div>
                 </div>
                 <div className="mt-3 text-sm text-secondary-700">
-                  {Array.isArray(section.content) 
-                    ? section.content.join(', ') 
-                    : typeof section.content === 'object'
-                      ? JSON.stringify(section.content)
-                      : section.content}
+                  {Array.isArray(section.content)
+                    ? section.content.map((c: any) => (typeof c === 'object' ? c.name || JSON.stringify(c) : c)).join(', ')
+                    : typeof section.content === 'object' && section.content !== null
+                    ? JSON.stringify(section.content)
+                    : section.content}
                 </div>
+                {section.source_quote && (
+                  <p className="mt-2 text-xs text-secondary-500 italic">Source: "{section.source_quote}"</p>
+                )}
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Missing Information */}
       {analysis.missing_information.length > 0 && (
         <div className="card p-6">
           <h3 className="text-lg font-semibold text-secondary-900 mb-4 flex items-center gap-2">
@@ -696,7 +800,7 @@ function AnalysisTab({ analysis }: { analysis: any }) {
                     </span>
                   </div>
                 </div>
-                {item.suggested_questions.length > 0 && (
+                {item.suggested_questions?.length > 0 && (
                   <div className="mt-2 space-y-1">
                     {item.suggested_questions.map((q: string, qi: number) => (
                       <p key={qi} className="text-sm text-secondary-700">• {q}</p>
@@ -709,55 +813,19 @@ function AnalysisTab({ analysis }: { analysis: any }) {
         </div>
       )}
 
-      {/* Suggested Questions */}
-      {analysis.suggested_questions.length > 0 && (
-        <div className="card p-6">
-          <h3 className="text-lg font-semibold text-secondary-900 mb-4 flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-blue-600" />
-            Suggested Clarification Questions
-          </h3>
-          <div className="space-y-3">
-            {analysis.suggested_questions.map((q: any, i: number) => (
-              <div key={i} className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <p className="font-medium text-secondary-900">{q.question}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="badge badge-secondary">{q.category}</span>
-                      <span className={cn('badge', q.priority === 1 ? 'badge-danger' : q.priority === 2 ? 'badge-warning' : 'badge-success')}>
-                        Priority {q.priority}
-                      </span>
-                    </div>
-                    {q.context && (
-                      <p className="text-sm text-secondary-600 mt-1">{q.context}</p>
-                    )}
-                    {q.ai_suggested_answer && (
-                      <p className="text-sm text-secondary-600 mt-1 italic">
-                        AI Suggestion: {q.ai_suggested_answer}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Estimates */}
       {(analysis.estimated_timeline || analysis.estimated_budget_range) && (
         <div className="card p-6">
-          <h3 className="text-lg font-semibold text-secondary-900 mb-4">Estimates</h3>
+          <h3 className="text-lg font-semibold text-secondary-900 mb-4">Timeline & Budget</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {analysis.estimated_timeline && (
               <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm font-medium text-blue-800">Estimated Timeline</p>
+                <p className="text-sm font-medium text-blue-800">Timeline</p>
                 <p className="text-blue-900 mt-1">{analysis.estimated_timeline}</p>
               </div>
             )}
             {analysis.estimated_budget_range && (
               <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm font-medium text-green-800">Estimated Budget Range</p>
+                <p className="text-sm font-medium text-green-800">Budget Range</p>
                 <p className="text-green-900 mt-1">{analysis.estimated_budget_range}</p>
               </div>
             )}
@@ -768,7 +836,6 @@ function AnalysisTab({ analysis }: { analysis: any }) {
   );
 }
 
-// Helper Components
 function InfoCard({ title, value, icon: Icon }: { title: string; value: string; icon: React.ComponentType<{ className?: string }> }) {
   return (
     <div className="card p-6">

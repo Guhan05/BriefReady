@@ -5,12 +5,19 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Mail, Lock, Eye, EyeOff, User, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { cn } from '../lib/utils';
+import { cn, getErrorMessage } from '../lib/utils';
 
 const registerSchema = z.object({
   full_name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z
+    .string()
+    .min(12, 'Password must be at least 12 characters')
+    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+    .regex(/\d/, 'Password must contain at least one number')
+    .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/, 'Password must contain at least one special character')
+    .refine((val) => !/(.)\1{2,}/.test(val), 'Password cannot contain 3+ repeating characters'),
   confirmPassword: z.string(),
   company_name: z.string().optional(),
   role: z.enum(['agency', 'freelancer']),
@@ -51,7 +58,7 @@ export function Register() {
       });
       navigate('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Registration failed. Please try again.');
+      setError(getErrorMessage(err, 'Registration failed. Please try again.'));
     }
   };
 
@@ -197,7 +204,9 @@ export function Register() {
               {errors.password && (
                 <p className="mt-1.5 text-sm text-red-600">{errors.password.message}</p>
               )}
-              <p className="mt-1.5 text-xs text-secondary-500">Must be at least 8 characters</p>
+              <p className="mt-1.5 text-xs text-secondary-500">
+                Min 12 characters with uppercase, lowercase, number, and special character
+              </p>
             </div>
 
             <div>

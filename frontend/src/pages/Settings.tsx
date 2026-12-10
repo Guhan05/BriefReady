@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { User, Mail, Building2, Lock, Save, Bell, Shield, Palette } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { cn } from '../lib/utils';
+import { cn, getErrorMessage } from '../lib/utils';
 
 const profileSchema = z.object({
   full_name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -48,7 +48,7 @@ export function Settings() {
       await updateProfile(data);
       setMessage({ type: 'success', text: 'Profile updated successfully' });
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.response?.data?.detail || 'Failed to update profile' });
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to update profile') });
     }
   };
 
@@ -64,7 +64,7 @@ export function Settings() {
     } catch (error: any) {
       setMessage({ 
         type: 'error', 
-        text: error.response?.data?.detail || 'Failed to change password' 
+        text: getErrorMessage(error, 'Failed to change password')
       });
     }
   };

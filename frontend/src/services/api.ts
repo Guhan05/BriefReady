@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import type { 
   Project, ProjectCreate, ProjectUpdate, ProjectListResponse, ProjectWithAnalysis,
-  Brief, Clarification, ClarificationCreate, ClarificationAnswer,
+  Brief, BriefUpdate, Clarification, ClarificationCreate, ClarificationAnswer,
   User, UserCreate, UserUpdate, Token, BriefExportRequest, PasswordChange
 } from '../types';
 
@@ -34,7 +34,9 @@ class ApiService {
       (error) => {
         if (error.response?.status === 401) {
           this.clearToken();
-          window.location.href = '/login';
+          if (!['/login', '/register'].includes(window.location.pathname)) {
+            window.location.href = '/login';
+          }
         }
         return Promise.reject(error);
       }
@@ -109,6 +111,7 @@ class ApiService {
     if (data.budget_range) formData.append('budget_range', data.budget_range);
     if (data.timeline) formData.append('timeline', data.timeline);
     if (data.source_text) formData.append('source_text', data.source_text);
+    if (data.auto_analyze !== undefined) formData.append('auto_analyze', String(data.auto_analyze));
     if (file) formData.append('file', file);
 
     const response = await this.client.post<Project>('/projects', formData, {
@@ -162,6 +165,11 @@ class ApiService {
   }
 
   // Brief
+  async updateBrief(projectId: string, data: BriefUpdate): Promise<Brief> {
+    const response = await this.client.patch<Brief>(`/projects/${projectId}/brief`, data);
+    return response.data;
+  }
+
   async regenerateBrief(projectId: string): Promise<Brief> {
     const response = await this.client.post<Brief>(`/projects/${projectId}/regenerate-brief`);
     return response.data;

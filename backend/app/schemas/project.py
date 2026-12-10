@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 import uuid
@@ -52,12 +52,14 @@ class ProjectListResponse(BaseModel):
 
 
 class BriefSection(BaseModel):
-    """A section of the brief with confidence scoring"""
+    """A section of the brief with confidence scoring and source traceability"""
     title: str
     content: Any
     confidence: float = Field(..., ge=0.0, le=1.0)
-    source: str = "ai_generated"  # ai_generated, user_edited, client_confirmed
-    missing_fields: List[str] = []
+    status: str = "confirmed"  # confirmed, unclear, missing
+    source: str = "ai_generated"  # ai_generated, user_edited, client_confirmed, rule_based
+    source_quote: Optional[str] = None
+    missing_fields: List[str] = Field(default_factory=list)
 
 
 class BriefAnalysis(BaseModel):
@@ -67,11 +69,15 @@ class BriefAnalysis(BaseModel):
     detected_sections: List[BriefSection]
     missing_information: List[Dict[str, Any]]  # category, field, importance, suggested_questions
     suggested_questions: List[Dict[str, Any]]  # question, category, priority, context
-    assumptions: List[str]
-    risks: List[str]
-    estimated_complexity: str  # low, medium, high
+    ambiguities: List[Dict[str, Any]] = Field(default_factory=list)  # term, ambiguity_type, source_quote, explanation, suggested_question
+    vague_terms: List[str] = Field(default_factory=list)
+    assumptions: List[str] = Field(default_factory=list)
+    risks: List[str] = Field(default_factory=list)
+    estimated_complexity: str = "medium"  # low, medium, high
     estimated_timeline: Optional[str] = None
     estimated_budget_range: Optional[str] = None
+    analysis_source: str = "openai"  # openai, rule_based_fallback
+    analysis_warning: Optional[str] = None
 
 
 class ClarificationQuestion(BaseModel):
@@ -97,6 +103,7 @@ class ClarificationResponse(BaseModel):
     category: str
     priority: int
     context: Optional[str] = None
+    ai_suggested_answer: Optional[str] = None
     answer: Optional[str] = None
     answered_by: Optional[str] = None
     answered_at: Optional[datetime] = None
@@ -110,6 +117,26 @@ class ClarificationResponse(BaseModel):
 class ClarificationAnswer(BaseModel):
     answer: str
     answered_by: str = "client"
+
+
+class BriefUpdate(BaseModel):
+    title: Optional[str] = None
+    executive_summary: Optional[str] = None
+    objectives: Optional[List[str]] = None
+    scope: Optional[Dict[str, List[str]]] = None
+    deliverables: Optional[List[Dict[str, Any]]] = None
+    requirements: Optional[Dict[str, List[str]]] = None
+    timeline: Optional[List[Dict[str, Any]]] = None
+    budget_breakdown: Optional[Dict[str, Any]] = None
+    assumptions: Optional[List[str]] = None
+    risks: Optional[List[str]] = None
+    success_criteria: Optional[List[str]] = None
+    stakeholders: Optional[List[Dict[str, Any]]] = None
+    technical_specifications: Optional[Any] = None
+    design_requirements: Optional[Any] = None
+    content_requirements: Optional[Any] = None
+    compliance_requirements: Optional[Any] = None
+    is_final: Optional[bool] = None
 
 
 class BriefResponse(BaseModel):
@@ -128,10 +155,10 @@ class BriefResponse(BaseModel):
     risks: Optional[List[str]] = None
     success_criteria: Optional[List[str]] = None
     stakeholders: Optional[List[Dict[str, Any]]] = None
-    technical_specifications: Optional[Dict[str, Any]] = None
-    design_requirements: Optional[Dict[str, Any]] = None
-    content_requirements: Optional[Dict[str, Any]] = None
-    compliance_requirements: Optional[Dict[str, Any]] = None
+    technical_specifications: Optional[Any] = None
+    design_requirements: Optional[Any] = None
+    content_requirements: Optional[Any] = None
+    compliance_requirements: Optional[Any] = None
     is_final: bool
     generated_by_ai: bool
     created_at: datetime

@@ -37,11 +37,19 @@ class AuditService:
             user_agent = request.headers.get("user-agent")
             request_id = request.headers.get("x-request-id")
         
+        parsed_resource_id = None
+        if resource_id:
+            try:
+                import uuid as _uuid
+                parsed_resource_id = resource_id if isinstance(resource_id, _uuid.UUID) else _uuid.UUID(str(resource_id))
+            except ValueError:
+                details = {**(details or {}), "raw_resource_id": str(resource_id)}
+
         audit_log = AuditLog(
             user_id=user.id if user else None,
             action=action,
             resource_type=resource_type,
-            resource_id=resource_id,
+            resource_id=parsed_resource_id,
             ip_address=ip_address,
             user_agent=user_agent,
             request_id=request_id,
@@ -50,9 +58,10 @@ class AuditService:
             error_message=error_message,
         )
         
-        self.db.add(audit_log)
         try:
-            await self.db.flush()
+            async with self.db.begin_nested():
+                self.db.add(audit_log)
+                await self.db.flush()
         except Exception as e:
             logger.error(f"Failed to write audit log: {e}")
             # Don't raise - audit logging should never break the main flow

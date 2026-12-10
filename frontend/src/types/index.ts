@@ -58,6 +58,7 @@ export interface ProjectCreate {
   budget_range?: string;
   timeline?: string;
   source_text?: string;
+  auto_analyze?: boolean;
 }
 
 export interface ProjectUpdate {
@@ -75,8 +76,18 @@ export interface BriefSection {
   title: string;
   content: any;
   confidence: number;
-  source: 'ai_generated' | 'user_edited' | 'client_confirmed';
+  status?: 'confirmed' | 'unclear' | 'missing';
+  source: 'ai_generated' | 'user_edited' | 'client_confirmed' | 'rule_based';
+  source_quote?: string | null;
   missing_fields: string[];
+}
+
+export interface AmbiguityItem {
+  term: string;
+  ambiguity_type: string;
+  source_quote?: string | null;
+  explanation: string;
+  suggested_question?: string | null;
 }
 
 export interface BriefAnalysis {
@@ -85,11 +96,15 @@ export interface BriefAnalysis {
   detected_sections: BriefSection[];
   missing_information: MissingInfo[];
   suggested_questions: SuggestedQuestion[];
+  ambiguities?: AmbiguityItem[];
+  vague_terms?: string[];
   assumptions: string[];
   risks: string[];
   estimated_complexity: 'low' | 'medium' | 'high';
   estimated_timeline: string | null;
   estimated_budget_range: string | null;
+  analysis_source?: 'openai' | 'rule_based_fallback';
+  analysis_warning?: string | null;
 }
 
 export interface MissingInfo {
@@ -115,6 +130,7 @@ export interface Clarification {
   category: string;
   priority: number;
   context: string | null;
+  ai_suggested_answer?: string | null;
   answer: string | null;
   answered_by: string | null;
   answered_at: string | null;
@@ -246,6 +262,26 @@ export interface UserUpdate {
   company_name?: string;
   role?: UserRole;
   is_active?: boolean;
+}
+
+export interface BriefUpdate {
+  title?: string;
+  executive_summary?: string | null;
+  objectives?: string[] | null;
+  scope?: { in_scope: string[]; out_of_scope: string[] } | null;
+  deliverables?: Deliverable[] | null;
+  requirements?: { functional: string[]; non_functional: string[] } | null;
+  timeline?: TimelinePhase[] | null;
+  budget_breakdown?: BudgetBreakdown | null;
+  assumptions?: string[] | null;
+  risks?: string[] | null;
+  success_criteria?: string[] | null;
+  stakeholders?: Stakeholder[] | null;
+  technical_specifications?: any | null;
+  design_requirements?: any | null;
+  content_requirements?: any | null;
+  compliance_requirements?: any | null;
+  is_final?: boolean;
 }
 
 export interface BriefExportRequest {

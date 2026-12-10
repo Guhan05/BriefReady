@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Search, Zap, MessageSquare, FileText, HelpCircle, 
   ArrowRight, Keyboard, Mail
@@ -20,7 +21,7 @@ const faqs = [
   },
   {
     question: "Can I edit the generated brief?",
-    answer: "Yes! The AI-generated brief is a starting point. You can regenerate it after receiving clarification answers, and future versions will support direct editing of brief sections.",
+    answer: "Yes! You can directly edit any section of the generated brief in the Brief tab, save your changes, or regenerate the brief after receiving clarification answers.",
   },
   {
     question: "How do clarification questions work?",
@@ -32,7 +33,7 @@ const faqs = [
   },
   {
     question: "Can I export the brief?",
-    answer: "Export functionality (PDF, DOCX, Markdown, JSON) is coming soon. Currently you can copy content from the brief view.",
+    answer: "Yes! You can export your project brief as Markdown, PDF, DOCX, or JSON from the Brief tab or project header, and export clarification questions as Markdown, CSV, or JSON.",
   },
   {
     question: "What project types are supported?",
@@ -202,21 +203,33 @@ function QuickActionCard({ icon: Icon, title, description, action, href }: {
   action: string;
   href: string;
 }) {
+  const isRoute = href.startsWith('/');
+  const content = (
+    <div className="flex items-start gap-4">
+      <div className="p-3 bg-primary-100 rounded-xl group-hover:scale-110 transition-transform">
+        <Icon className="w-6 h-6 text-primary-600" />
+      </div>
+      <div className="flex-1">
+        <h3 className="font-semibold text-secondary-900">{title}</h3>
+        <p className="text-sm text-secondary-600 mt-1">{description}</p>
+        <span className="inline-flex items-center gap-1 text-sm text-primary-600 font-medium mt-3 group-hover:underline">
+          {action}
+          <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+        </span>
+      </div>
+    </div>
+  );
+
+  if (isRoute) {
+    return (
+      <Link to={href} className="card p-6 hover:shadow-md transition-shadow group">
+        {content}
+      </Link>
+    );
+  }
   return (
     <a href={href} className="card p-6 hover:shadow-md transition-shadow group">
-      <div className="flex items-start gap-4">
-        <div className="p-3 bg-primary-100 rounded-xl group-hover:scale-110 transition-transform">
-          <Icon className="w-6 h-6 text-primary-600" />
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold text-secondary-900">{title}</h3>
-          <p className="text-sm text-secondary-600 mt-1">{description}</p>
-          <span className="inline-flex items-center gap-1 text-sm text-primary-600 font-medium mt-3 group-hover:underline">
-            {action}
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-          </span>
-        </div>
-      </div>
+      {content}
     </a>
   );
 }

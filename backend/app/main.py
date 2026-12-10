@@ -62,7 +62,7 @@ async def add_security_headers(request: Request, call_next):
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
         "img-src 'self' data: https:; "
-        "connect-src 'self' http://localhost:8000 https://api.openai.com; "
+        "connect-src 'self' http://localhost:8000 http://127.0.0.1:8000 https://api.openai.com; "
         "frame-ancestors 'none'; "
         "base-uri 'self'; "
         "form-action 'self'"
@@ -82,7 +82,8 @@ async def log_requests(request: Request, call_next):
     start_time = time.time()
     
     # Log request
-    logger.info(f"Request: {request.method} {request.url.path} from {request.client.host}")
+    client_host = request.client.host if request.client else "unknown"
+    logger.info(f"Request: {request.method} {request.url.path} from {client_host}")
     
     try:
         response = await call_next(request)
@@ -98,8 +99,8 @@ async def log_requests(request: Request, call_next):
         raise
 
 
-# CORS - Restricted in production
-cors_origins = settings.BACKEND_CORS_ORIGINS if settings.DEBUG else [str(origin) for origin in settings.BACKEND_CORS_ORIGINS if "localhost" not in str(origin)]
+# CORS - Use configured origins
+cors_origins = [str(origin) for origin in settings.BACKEND_CORS_ORIGINS]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,

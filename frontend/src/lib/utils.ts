@@ -90,3 +90,22 @@ export function downloadBlob(blob: Blob, filename: string) {
   window.URL.revokeObjectURL(url);
   document.body.removeChild(a);
 }
+
+export function getErrorMessage(error: any, fallback = 'An unexpected error occurred'): string {
+  const detail = error?.response?.data?.detail;
+  if (!detail) {
+    return error?.message || fallback;
+  }
+  if (typeof detail === 'string') {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item: any) => item?.msg || item?.message || (typeof item === 'string' ? item : JSON.stringify(item)))
+      .join('; ');
+  }
+  if (typeof detail === 'object') {
+    return detail.message || detail.msg || JSON.stringify(detail);
+  }
+  return String(detail);
+}

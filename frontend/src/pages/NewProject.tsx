@@ -36,10 +36,11 @@ const PROJECT_TYPES = [
 export function NewProject() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState('');
+  const [requestError, setRequestError] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [analyzeAfterCreate, setAnalyzeAfterCreate] = useState(true);
   const navigate = useNavigate();
-  const { createProject, analyzeProject } = useProjects();
+  const { createProject } = useProjects();
 
   const {
     register,
@@ -104,11 +105,16 @@ export function NewProject() {
   };
 
   const onSubmit = async (data: ProjectForm) => {
+    if (!data.source_text?.trim() && !selectedFile) {
+      setRequestError('Please paste a project request or upload a document to analyze.');
+      return;
+    }
+    setRequestError('');
     try {
-      const project = await createProject(data as ProjectCreate, selectedFile || undefined);
-      if (analyzeAfterCreate) {
-        await analyzeProject(project.id);
-      }
+      const project = await createProject(
+        { ...(data as ProjectCreate), auto_analyze: analyzeAfterCreate },
+        selectedFile || undefined
+      );
       navigate(`/projects/${project.id}`);
     } catch (error) {
       console.error('Failed to create project:', error);
@@ -289,11 +295,12 @@ export function NewProject() {
               {...register('source_text')}
               id="source_text"
               rows={8}
-              className={cn('input', errors.source_text && 'input-error')}
+              className={cn('input', (errors.source_text || requestError) && 'input-error')}
               placeholder="Client says: 'We need a website that looks modern and works fast. Something like Apple but for our bakery. Budget is flexible. Need it soon.'"
               onPaste={handlePaste}
             />
             {errors.source_text && <p className="mt-1.5 text-sm text-red-600">{errors.source_text.message}</p>}
+            {requestError && <p className="mt-1.5 text-sm text-red-600">{requestError}</p>}
           </div>
 
           {/* Description */}

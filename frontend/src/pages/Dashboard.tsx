@@ -17,9 +17,8 @@ export function Dashboard() {
   const handleDelete = async (projectId: string) => {
     try {
       await deleteProject(projectId);
-      addToast({ type: 'success', title: 'Project deleted', message: 'Project has been deleted' });
-    } catch (err: any) {
-      addToast({ type: 'error', title: 'Delete failed', message: err.response?.data?.detail });
+    } catch {
+      // Error toast is already handled by ProjectContext
     }
     setConfirmDelete(null);
   };

@@ -42,6 +42,7 @@ class Project(Base):
     timeline = Column(String(100), nullable=True)
     source_text = Column(Text, nullable=True)  # Original vague request
     source_file_path = Column(String(500), nullable=True)
+    analysis_data = Column(JSON, nullable=True)  # Persisted BriefAnalysis JSON
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
@@ -90,6 +91,8 @@ class Clarification(Base):
     question = Column(Text, nullable=False)
     category = Column(String(100), nullable=True)  # scope, budget, timeline, technical, etc.
     priority = Column(Integer, default=1)  # 1=high, 2=medium, 3=low
+    context = Column(Text, nullable=True)
+    ai_suggested_answer = Column(Text, nullable=True)
     answer = Column(Text, nullable=True)
     answered_by = Column(String(100), nullable=True)  # "client" or "ai_suggestion"
     answered_at = Column(DateTime(timezone=True), nullable=True)
