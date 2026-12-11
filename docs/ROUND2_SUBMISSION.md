@@ -1,6 +1,6 @@
 # BriefReady - Round 2 Submission
 
-**Team:** BriefBuilders
+**Team:** BriefBuilder
 **Event:** TryHackMe / TryHackingMe Hackathon
 **Date:** December 2026
 

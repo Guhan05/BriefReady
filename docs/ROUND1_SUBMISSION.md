@@ -432,5 +432,5 @@ Despite these limitations, even partial automation of requirement analysis is ex
 ---
 
 **End of Round 1 Submission**  
-*Prepared by Team BriefBuilders*  
+*Prepared by Team BriefBuilder*  
 *December 2026*
