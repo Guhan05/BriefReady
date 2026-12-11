@@ -4,6 +4,7 @@ import textwrap
 import uuid
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -142,10 +143,21 @@ class ProjectService:
 
             source_file_path = FileProcessor.save_uploaded_file(file_content, filename)
             try:
-                file_text = FileProcessor.extract_text(source_file_path)
-                if file_text.strip():
+                file_text = (FileProcessor.extract_text(source_file_path) or "").strip()
+                if file_text:
                     prefix = f"{source_text}\n\n" if source_text else ""
-                    source_text = f"{prefix}--- From uploaded file ({filename}) ---\n{file_text.strip()}"
+                    source_text = f"{prefix}--- From uploaded file ({filename}) ---\n{file_text}"
+                else:
+                    # Scanned PDFs and image-only documents yield no text. Make
+                    # the limitation visible instead of silently analysing an
+                    # empty request.
+                    logger.warning("No extractable text found in uploaded file %s", filename)
+                    warning = (
+                        f"[Warning: no extractable text was found in {filename}. "
+                        "If this is a scanned PDF, please paste the request text manually.]"
+                    )
+                    prefix = f"{source_text}\n\n" if source_text else ""
+                    source_text = f"{prefix}{warning}"
             except Exception as e:
                 logger.warning(f"Could not extract text from file: {e}")
 
@@ -307,6 +319,35 @@ class ProjectService:
 
         return list(projects), total or 0
 
+    async def get_project_stats(self, user_id: uuid.UUID) -> Dict[str, int]:
+        """Aggregate counts for the whole account, not just the current page."""
+        rows = await self.db.execute(
+            select(Project.status, func.count())
+            .where(Project.user_id == user_id)
+            .group_by(Project.status)
+        )
+        counts: Dict[str, int] = {}
+        for status_value, count in rows.all():
+            key = getattr(status_value, "value", status_value)
+            counts[str(key)] = int(count)
+
+        open_questions = await self.db.scalar(
+            select(func.count())
+            .select_from(Clarification)
+            .join(Project, Clarification.project_id == Project.id)
+            .where(Project.user_id == user_id)
+            .where(Clarification.is_resolved == False)  # noqa: E712 - SQL boolean
+        )
+
+        return {
+            "total": sum(counts.values()),
+            "active": counts.get("analyzing", 0) + counts.get("clarifying", 0),
+            "completed": counts.get("finalized", 0),
+            "drafts": counts.get("draft", 0),
+            "archived": counts.get("archived", 0),
+            "open_questions": int(open_questions or 0),
+        }
+
     async def update_project(self, project_id: uuid.UUID, project_data: ProjectUpdate) -> Optional[Project]:
         project = await self.get_project(project_id)
         if not project:
@@ -325,6 +366,17 @@ class ProjectService:
         project = await self.get_project(project_id)
         if not project:
             return False
+
+        # Remove the uploaded source file too. Only touch files inside the
+        # uploads directory so a corrupted path can never delete arbitrary files.
+        if project.source_file_path:
+            try:
+                path = Path(project.source_file_path).resolve()
+                uploads_root = Path("uploads").resolve()
+                if uploads_root in path.parents and path.is_file():
+                    path.unlink()
+            except OSError as exc:
+                logger.warning("Could not delete uploaded file %s: %s", project.source_file_path, exc)
 
         await self.db.delete(project)
         await self.db.commit()
@@ -477,6 +529,10 @@ class ProjectService:
             content_requirements=normalized.get("content_requirements"),
             compliance_requirements=normalized.get("compliance_requirements"),
             generated_by_ai=True,
+            # Carry forward user-visible state so regenerating does not reset
+            # section badges or checklist progress.
+            section_statuses=current_brief.section_statuses if current_brief else None,
+            checklist=current_brief.checklist if current_brief else None,
         )
 
         self.db.add(brief)
@@ -535,6 +591,23 @@ class ProjectService:
                 )
                 await self.db.commit()
 
+        return latest_brief
+
+    async def update_checklist(
+        self, project_id: uuid.UUID, checklist: Dict[str, List[str]]
+    ) -> Optional[Brief]:
+        """Persist checklist ticks on the latest brief version."""
+        project = await self.get_project(project_id)
+        if not project or not project.briefs:
+            return None
+
+        latest_brief = sorted(project.briefs, key=lambda b: b.version)[-1]
+        latest_brief.checklist = checklist
+        latest_brief.updated_at = datetime.now(timezone.utc)
+        project.updated_at = datetime.now(timezone.utc)
+
+        await self.db.commit()
+        await self.db.refresh(latest_brief)
         return latest_brief
 
     async def export_brief(
@@ -597,6 +670,20 @@ class ProjectService:
 
     @staticmethod
     def _build_brief_lines(project: Project, brief: Optional[Brief], include_unresolved: bool) -> List[str]:
+        status_map = {
+            str(k).lower().strip().replace(" ", "_"): str(v).lower()
+            for k, v in ((brief.section_statuses if brief else None) or {}).items()
+        }
+
+        def tag_for(key: str) -> str:
+            status = status_map.get(key)
+            if status and status != "confirmed":
+                return f" [{status.title()}]"
+            return ""
+
+        def heading(title: str, key: str) -> str:
+            return f"## {title}{tag_for(key)}"
+
         lines: List[str] = [
             f"# {brief.title if brief else project.title}",
             f"Project Type: {project.project_type.value} | Status: {project.status.value}",
@@ -610,10 +697,10 @@ class ProjectService:
             lines.append(project.source_text or "<To be confirmed>")
             return lines
 
-        lines.extend(["## Executive Summary", brief.executive_summary or "<To be confirmed>", ""])
+        lines.extend([heading("Executive Summary", "executive_summary"), brief.executive_summary or "<To be confirmed>", ""])
 
-        def add_list(heading: str, items: Optional[List[str]]):
-            lines.append(f"## {heading}")
+        def add_list(title: str, items: Optional[List[str]], key: str):
+            lines.append(heading(title, key))
             if items:
                 for item in items:
                     lines.append(f"- {item}")
@@ -621,9 +708,9 @@ class ProjectService:
                 lines.append("- <To be confirmed>")
             lines.append("")
 
-        add_list("Objectives", brief.objectives)
+        add_list("Objectives", brief.objectives, "objectives")
 
-        lines.append("## Scope")
+        lines.append(heading("Scope", "scope"))
         scope = brief.scope or {}
         lines.append("### In Scope")
         for s in scope.get("in_scope") or ["<To be confirmed>"]:
@@ -633,7 +720,7 @@ class ProjectService:
             lines.append(f"- {s}")
         lines.append("")
 
-        lines.append("## Deliverables")
+        lines.append(heading("Deliverables", "deliverables"))
         if brief.deliverables:
             for d in brief.deliverables:
                 lines.append(f"- {d.get('name', 'Deliverable')}: {d.get('description', '')} (Due: {d.get('due_date') or '<To be confirmed>'})")
@@ -641,7 +728,7 @@ class ProjectService:
             lines.append("- <To be confirmed>")
         lines.append("")
 
-        lines.append("## Requirements")
+        lines.append(heading("Requirements", "requirements"))
         reqs = brief.requirements or {}
         lines.append("### Functional")
         for r in reqs.get("functional") or ["<To be confirmed>"]:
@@ -651,7 +738,7 @@ class ProjectService:
             lines.append(f"- {r}")
         lines.append("")
 
-        lines.append("## Timeline")
+        lines.append(heading("Timeline", "timeline"))
         if brief.timeline:
             for t in brief.timeline:
                 lines.append(f"- {t.get('name', 'Phase')}: {t.get('description', '')} ({t.get('start_date') or 'TBD'} - {t.get('end_date') or 'TBD'})")
@@ -659,14 +746,14 @@ class ProjectService:
             lines.append("- <To be confirmed>")
         lines.append("")
 
-        lines.append("## Budget Breakdown")
+        lines.append(heading("Budget Breakdown", "budget_breakdown"))
         budget = brief.budget_breakdown or {}
         lines.append(f"Total: {budget.get('currency', 'USD')} {budget.get('total', 0)}")
         for item in budget.get("items") or []:
             lines.append(f"- {item.get('category', 'Item')}: {item.get('description', '')} ({item.get('amount', 0)})")
         lines.append("")
 
-        lines.append("## Stakeholders")
+        lines.append(heading("Stakeholders", "stakeholders"))
         if brief.stakeholders:
             for st in brief.stakeholders:
                 lines.append(f"- {st.get('name', '<To be confirmed>')} ({st.get('role', 'Role')}): {st.get('responsibility', '')}")
@@ -674,9 +761,9 @@ class ProjectService:
             lines.append("- <To be confirmed>")
         lines.append("")
 
-        add_list("Assumptions", brief.assumptions)
-        add_list("Risks", brief.risks)
-        add_list("Success Criteria", brief.success_criteria)
+        add_list("Assumptions", brief.assumptions, "assumptions")
+        add_list("Risks", brief.risks, "risks")
+        add_list("Success Criteria", brief.success_criteria, "success_criteria")
 
         clarifications = [
             c for c in project.clarifications if include_unresolved or c.is_resolved
@@ -686,14 +773,21 @@ class ProjectService:
             for c in clarifications:
                 status_tag = "Resolved" if c.is_resolved else "Pending"
                 lines.append(f"- [{status_tag} | {c.category}] Q: {c.question}")
-                lines.append(f"  A: {c.answer or '<To be confirmed>'}")
+                attribution = ""
+                if c.answered_by == "ai_suggestion":
+                    attribution = " [AI suggested - confirmed by client]"
+                elif c.answered_by:
+                    attribution = f" [answered by {c.answered_by}]"
+                lines.append(f"  A: {c.answer or '<To be confirmed>'}{attribution}")
             lines.append("")
 
-        # Add status markers for unclear/missing sections
-        if hasattr(brief, 'section_statuses') and brief.section_statuses:
+        # Keep an explicit status summary as well as inline tags, so a reader of
+        # the exported PDF/DOCX can see at a glance what is still open.
+        if status_map:
             lines.append("## Section Statuses")
-            for section, status in brief.section_statuses.items():
-                lines.append(f"- {section}: [{status}]")
+            for section, status in status_map.items():
+                label = section.replace("_", " ").title()
+                lines.append(f"- {label}: [{status.title()}]")
             lines.append("")
 
         return lines

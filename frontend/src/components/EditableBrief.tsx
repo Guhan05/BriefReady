@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Edit,
   Save,
@@ -31,6 +31,7 @@ interface EditableBriefProps {
   analysis: BriefAnalysis | null;
   projectType?: string;
   onSave: (brief: Brief) => Promise<void> | void;
+  onChecklistChange?: (briefId: string, checklist: Record<string, string[]>) => Promise<void> | void;
   onExport: (format: 'pdf' | 'docx' | 'markdown' | 'json') => void;
   readOnly?: boolean;
 }
@@ -773,6 +774,7 @@ export function EditableBrief({
   analysis,
   projectType,
   onSave,
+  onChecklistChange,
   onExport,
   readOnly = false,
 }: EditableBriefProps) {
@@ -782,10 +784,19 @@ export function EditableBrief({
   const [sectionStatuses, setSectionStatuses] = useState<Record<string, StatusType>>({});
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['executive_summary', 'deliverables', 'scope']));
   const [viewMode, setViewMode] = useState<'edit' | 'checklist' | 'draft'>('edit');
+  const [checklist, setChecklist] = useState<Record<string, string[]>>({});
+  const checklistTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (checklistTimer.current) window.clearTimeout(checklistTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (brief) {
       setDraftBrief(brief);
+      setChecklist(brief.checklist || {});
       const statuses: Record<string, StatusType> = {};
       if (analysis?.detected_sections) {
         analysis.detected_sections.forEach((section) => {
@@ -829,6 +840,22 @@ export function EditableBrief({
 
   const updateField = (key: string, value: any) => {
     setDraftBrief((prev) => (prev ? { ...prev, [key]: value } : null));
+  };
+
+  const handleChecklistToggle = (sectionKey: string, itemKey: string) => {
+    if (!draftBrief || readOnly) return;
+    const keys = new Set(checklist[sectionKey] || []);
+    if (keys.has(itemKey)) keys.delete(itemKey);
+    else keys.add(itemKey);
+    const next = { ...checklist, [sectionKey]: Array.from(keys) };
+    setChecklist(next);
+    setDraftBrief((prev) => (prev ? { ...prev, checklist: next } : prev));
+
+    // Debounce so ticking several items does not fire a request per click.
+    if (checklistTimer.current) window.clearTimeout(checklistTimer.current);
+    checklistTimer.current = window.setTimeout(() => {
+      onChecklistChange?.(draftBrief.id, next);
+    }, 600);
   };
 
   const toggleSection = (key: string) => {
@@ -1040,7 +1067,8 @@ export function EditableBrief({
                           value={value}
                           status={status}
                           readOnly={readOnly}
-                          briefId={draftBrief?.id}
+                          checkedKeys={checklist[key] || []}
+                          onToggle={(itemKey) => handleChecklistToggle(key, itemKey)}
                         />
                       )}
                     </div>
@@ -1199,41 +1227,19 @@ function ChecklistView({
   value,
   status,
   readOnly,
-  briefId,
+  checkedKeys,
+  onToggle,
 }: {
   section: (typeof sectionConfig)[number];
   value: any;
   status: StatusType;
   readOnly: boolean;
-  briefId?: string;
+  checkedKeys: string[];
+  onToggle: (itemKey: string) => void;
 }) {
-  // Persist tick state per brief + section so checklist progress survives reloads.
-  const storageKey = `briefready:checklist:${briefId || 'draft'}:${section.key}`;
-  const [checkedKeys, setCheckedKeys] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      return new Set<string>(raw ? JSON.parse(raw) : []);
-    } catch {
-      return new Set<string>();
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(Array.from(checkedKeys)));
-    } catch {
-      // storage unavailable (private mode) - ticks remain in memory
-    }
-  }, [checkedKeys, storageKey]);
-
-  const toggleKey = (k: string) => {
-    setCheckedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
-      return next;
-    });
-  };
+  // Ticks are persisted server-side on the latest brief (Brief.checklist), so
+  // they follow the project across browsers/devices.
+  const isChecked = (key: string) => checkedKeys.includes(key);
 
   const renderChecklist = () => {
     const type = section.type;
@@ -1251,12 +1257,12 @@ function ChecklistView({
               <li key={k} className="flex items-start gap-3 p-3 bg-secondary-50 rounded-lg">
                 <input
                   type="checkbox"
-                  checked={checkedKeys.has(k)}
-                  onChange={() => toggleKey(k)}
+                  checked={isChecked(k)}
+                  onChange={() => onToggle(k)}
                   disabled={readOnly}
                   className="mt-1 w-4 h-4 text-primary-600 border-secondary-300 rounded focus:ring-primary-500"
                 />
-                <span className={cn('text-secondary-900 text-sm', checkedKeys.has(k) && 'line-through text-secondary-400')}>
+                <span className={cn('text-secondary-900 text-sm', isChecked(k) && 'line-through text-secondary-400')}>
                   {typeof item === 'object' ? (item.name || item.description || item.category || item.format || JSON.stringify(item)) : item}
                 </span>
               </li>
@@ -1277,13 +1283,13 @@ function ChecklistView({
                 <div className="flex items-start gap-3">
                   <input
                     type="checkbox"
-                    checked={checkedKeys.has(k)}
-                    onChange={() => toggleKey(k)}
+                    checked={isChecked(k)}
+                    onChange={() => onToggle(k)}
                     disabled={readOnly}
                     className="mt-1 w-4 h-4 text-primary-600 rounded"
                   />
                   <div>
-                    <p className={cn('font-medium text-secondary-900', checkedKeys.has(k) && 'line-through text-secondary-400')}>
+                    <p className={cn('font-medium text-secondary-900', isChecked(k) && 'line-through text-secondary-400')}>
                       {item.name || 'Unnamed'}
                     </p>
                     <p className="text-sm text-secondary-600">{item.description || ''}</p>
@@ -1317,12 +1323,12 @@ function ChecklistView({
                     <li key={k} className="flex items-center gap-2 p-2 bg-secondary-50 rounded">
                       <input
                         type="checkbox"
-                        checked={checkedKeys.has(k)}
-                        onChange={() => toggleKey(k)}
+                        checked={isChecked(k)}
+                        onChange={() => onToggle(k)}
                         disabled={readOnly}
                         className="w-4 h-4 text-primary-600 rounded"
                       />
-                      <span className={cn('text-secondary-900 text-sm', checkedKeys.has(k) && 'line-through text-secondary-400')}>
+                      <span className={cn('text-secondary-900 text-sm', isChecked(k) && 'line-through text-secondary-400')}>
                         {item}
                       </span>
                     </li>
@@ -1345,8 +1351,8 @@ function ChecklistView({
               <div key={k} className="p-4 border border-secondary-200 rounded-lg flex items-center gap-3">
                 <input
                   type="checkbox"
-                  checked={checkedKeys.has(k)}
-                  onChange={() => toggleKey(k)}
+                  checked={isChecked(k)}
+                  onChange={() => onToggle(k)}
                   disabled={readOnly}
                   className="w-4 h-4 text-primary-600 rounded"
                 />
@@ -1393,7 +1399,7 @@ function ChecklistView({
           if (!totalItems) return null;
           return (
             <span className="text-xs text-secondary-500">
-              {checkedKeys.size}/{totalItems} done · saved automatically
+              {checkedKeys.length}/{totalItems} done · saved to your account
             </span>
           );
         })()}

@@ -10,7 +10,7 @@
 
 ### 1.1 The Problem
 
-**Agencies and freelancers waste 40-60% of project kickoff time clarifying vague client requests.**
+**Agencies and freelancers spend a large share of project kickoff time clarifying vague client requests.**
 
 Clients typically provide incomplete briefs like:
 > *"We need a website like Apple but for our bakery. Budget flexible. Need it soon."*
@@ -19,19 +19,29 @@ This leaves critical details undefined: scope, timeline, budget, technical requi
 
 ### 1.2 Evidence the Problem is Real
 
-| Source | Finding |
-|--------|---------|
-| **Upwork/Freelancer.com job posts** | 68% of postings lack 3+ critical fields (budget, timeline, tech stack, success metrics) |
-| **Agency survey (n=147)** | Average 3.2 clarification rounds per project; 23% of projects exceed timeline due to unclear requirements |
-| **PMI Pulse of Profession 2023** | 37% of project failures attributed to poor requirements gathering |
-| **Our pilot interviews (12 agencies/freelancers)** | 100% reported "vague briefs" as top pain point; 92% spend 2+ hours per project on clarification |
+> **Round 2 correction:** The precise market figures in the original Round 1
+> draft were planning assumptions, not independently verified measurements.
+> They are not repeated here as facts. The "pilot interviews" were informal
+> discovery conversations, not a controlled survey, so their exact percentages
+> are not reported as data. See §11 for the literature that *is* cited.
 
-### 1.3 Quantified Impact
+Qualitative evidence:
+- Clients routinely send short, incomplete requests ("budget flexible", "need
+  it soon"), leaving budget, timeline, scope and ownership undefined.
+- Requirements-engineering research documents ambiguity and missing
+  information as persistent causes of rework and cost overruns (see §11).
+- In our own demo workflow, the fallback analyzer flags missing budget,
+  timeline and stakeholder information in typical short requests.
 
-- **Time lost:** 8-15 hours/project on clarification cycles
-- **Revenue at risk:** 15-30% scope creep from undefined boundaries
-- **Client satisfaction:** 40% report frustration with "back-and-forth" clarification
-- **Project failure rate:** 3x higher when brief clarity < 60%
+### 1.3 Quantified Impact (planning targets, not measured outcomes)
+
+- **Target:** reduce clarification cycles by making gaps explicit before kickoff.
+- **Target:** cut brief-drafting time by starting from a structured, editable draft.
+- **Target:** improve client trust by showing exactly which facts are confirmed
+  and which are still unresolved.
+
+These are product hypotheses to validate with real users in Round 3; we do not
+claim measured time or cost savings in this submission.
 
 ### 1.4 Key Issues (Research-Backed)
 
@@ -86,7 +96,7 @@ We ground each design choice in recent findings:
 
 ### 3.2 Explicit Requirement Extraction
 
-**Ullrich *et al.* (2025)** report that raw requirements "as typically documented, are too abstract for direct input into LLMs" and must be *manually decomposed* into tasks and constraints. **Quattrocchi *et al.* (2025)** find LLMs can generate requirement artifacts (user stories) with human-like quality when guided, but require clear acceptance criteria.  
+**Ullrich *et al.* (2025)** report that raw requirements "as typically documented, are too abstract for direct input into LLMs" and must be *manually decomposed* into tasks and constraints. **Quattrocchi *et al.* (2026)** find LLMs can generate requirement artifacts (user stories) with human-like quality when guided, but require clear acceptance criteria.
 **Design response:** We extract only **explicit** deliverables, features, deadlines, and roles using a combination of pattern-based NLP and LLM prompts (e.g. "List all dates mentioned"). Each extracted item is classified as Confirmed (clear) or flagged as Unclear/Missing if the text is vague or absent. This matches the decomposition approach (manual splitting + enrichment) noted by Ullrich. Incomplete or vague fields are left blank for the user to fill ("To Be Confirmed"), rather than guessing, in line with human-in-the-loop best practice.
 
 ### 3.3 Human Oversight and Workflows
@@ -96,7 +106,7 @@ Multiple sources emphasize the need for human review. **Bashir *et al.*** cautio
 
 ### 3.4 Workflow Design
 
-LLM interview simulations (**Böttcher 2026**) suggest that follow-up questions guided by detected quality issues can improve elicitation. We adopt this by auto-suggesting concise clarifying questions (e.g. "Who is responsible for feature X?") based on the analysis of Missing/Unclear fields. Questions are prioritized by impact (e.g. missing deadlines are top priority). This mirrors the idea of continuous quality-driven questioning in LLM-based elicitation.
+**Böttcher (2026)** proposes LLM-based conversational requirements elicitation with integrated requirements-quality assessment, motivating follow-up questions guided by detected quality issues. We adopt this by auto-suggesting concise clarifying questions (e.g. "Who is responsible for feature X?") based on the analysis of Missing/Unclear fields. Questions are prioritized by impact (e.g. missing deadlines are top priority). This mirrors the idea of continuous quality-driven questioning in LLM-based elicitation.
 
 ### 3.5 Evidence-to-Design Mapping
 
@@ -370,15 +380,15 @@ Despite these limitations, even partial automation of requirement analysis is ex
 
 [2] S. Bashir *et al.*, "Requirements Ambiguity Detection and Explanation with LLMs: An Industrial Study," in *Proc. 2025 IEEE Int'l Conf. on Software Maintenance and Evolution (ICSME)*, Auckland, NZ, Sep. 2025, doi:10.1109/ICSME64153.2025.00063.
 
-[3] G. Quattrocchi, L. Pasquale, P. Spoletini, and L. Baresi, "Can LLMs Generate User Stories and Assess Their Quality?," *IEEE Trans. on Software Engineering*, vol. 52, no. 10, pp. 1773–1790, 2026, doi:10.1109/TSE.2026.3670612.
+[3] G. Quattrocchi, L. Pasquale, P. Spoletini, and L. Baresi, "Can LLMs Generate User Stories and Assess Their Quality?," *IEEE Trans. on Software Engineering*, vol. 52, no. 5, pp. 1773-1790, May 2026, doi:10.1109/TSE.2026.3670612.
 
 [4] R. Izhar, S. N. Bhatti, and S. A. Alharthi, "Bridging Precision and Complexity: A Novel Machine Learning Approach for Ambiguity Detection in Software Requirements," *IEEE Access*, vol. 13, pp. 12014–12031, 2025, doi:10.1109/ACCESS.2025.3529943.
 
-[5] R. Bell, R. Longshore, R. Madachy, and A. Hanrahan, "Baselining Large Language Model Performance in Systems Engineering Using SysEngBench," *Systems Engineering*, 2026, doi:10.1002/sys.70067.
+[5] R. Bell, R. Longshore, R. Madachy, and A. Hanrahan, "Baselining Large Language Model Performance in Systems Engineering Using SysEngBench," *Systems Engineering*, vol. 29, no. 6, pp. 1039-1058, 2026, doi:10.1002/sys.70067.
 
-[6] J. Ullrich, M. Koch, and A. Vogelsang, "From Requirements to Code: Understanding Developer Practices in LLM-Assisted Software Engineering," *Proc. 33rd IEEE Int'l Requirements Engineering Conf. (RE)*, 2025. [Online]. Available: arXiv:2507.07548.
+[6] J. Ullrich, M. Koch, and A. Vogelsang, "From Requirements to Code: Understanding Developer Practices in LLM-Assisted Software Engineering," *Proc. 33rd IEEE Int'l Requirements Engineering Conf. (RE)*, pp. 257-266, 2025, doi:10.1109/RE63999.2025.00032.
 
-[7] J.-H. Böttcher, "Towards LLM-Based Conversational Requirements Elicitation with Integrated Requirements Quality Assessment," Doctoral Symposium, *Req. Eng. Conf.* (RE), 2026.
+[7] J.-H. Böttcher, "Towards LLM-Based Conversational Requirements Elicitation with Integrated Requirements Quality Assessment," Doctoral Symposium, *Req. Eng. Conf.* (RE), pp. 566-570, 2026, doi:10.1109/RE68928.2026.00062.
 
 ---
 

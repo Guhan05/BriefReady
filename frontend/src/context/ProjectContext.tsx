@@ -29,6 +29,7 @@ interface ProjectContextType {
   addClarification: (projectId: string, data: ClarificationCreate) => Promise<Clarification>;
   answerClarification: (projectId: string, clarificationId: string, data: ClarificationAnswer) => Promise<Clarification>;
   updateBrief: (projectId: string, data: BriefUpdate) => Promise<Brief>;
+  updateChecklist: (projectId: string, checklist: Record<string, string[]>) => Promise<Brief>;
   regenerateBrief: (projectId: string) => Promise<Brief>;
   clearCurrentProject: () => void;
   setPage: (page: number) => void;
@@ -218,6 +219,24 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     }
   }, [addToast]);
 
+  const updateChecklist = useCallback(async (projectId: string, checklist: Record<string, string[]>) => {
+    setError(null);
+    try {
+      const brief = await api.updateBriefChecklist(projectId, checklist);
+      setCurrentProject((prev) =>
+        prev && prev.project.id === projectId && prev.brief
+          ? { ...prev, brief: { ...prev.brief, checklist: brief.checklist } }
+          : prev
+      );
+      return brief;
+    } catch (err: any) {
+      const msg = getErrorMessage(err, 'Failed to save checklist');
+      setError(msg);
+      addToast({ type: 'error', title: 'Checklist not saved', message: msg });
+      throw err;
+    }
+  }, [addToast]);
+
   const regenerateBrief = useCallback(async (projectId: string) => {
     setIsLoading(true);
     setError(null);
@@ -261,6 +280,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       addClarification,
       answerClarification,
       updateBrief,
+      updateChecklist,
       regenerateBrief,
       clearCurrentProject,
       setPage,

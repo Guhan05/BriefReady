@@ -44,6 +44,7 @@ class Project(Base):
     source_file_path = Column(String(500), nullable=True)
     analysis_data = Column(JSON, nullable=True)  # Persisted BriefAnalysis JSON
     share_token = Column(String(100), nullable=True, unique=True)  # Magic link token for client access
+    share_token_expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
@@ -79,6 +80,7 @@ class Brief(Base):
     is_final = Column(Boolean, default=False)
     generated_by_ai = Column(Boolean, default=True)
     section_statuses = Column(JSON, nullable=True)  # Store Confirmed/Unclear/Missing status per section
+    checklist = Column(JSON, nullable=True)  # Persisted task checklist ticks per section
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

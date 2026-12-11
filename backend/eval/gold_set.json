@@ -1,0 +1,236 @@
+[
+  {
+    "id": "sw-bakery",
+    "project_type": "software",
+    "text": "We need a bakery website. Customers should order cakes online and pay by card. Budget is $20,000. Launch by March 15, 2026. Our project manager will coordinate.",
+    "expected_dates": ["March 15, 2026"],
+    "expected_budgets": ["$20,000"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["bakery website", "order cakes online"]
+  },
+  {
+    "id": "sw-energy-portal",
+    "project_type": "software",
+    "text": "Build a customer portal with login and billing history for our energy company. The product owner wants delivery in 6 weeks. Budget: £45,000.",
+    "expected_dates": ["6 weeks"],
+    "expected_budgets": ["£45,000"],
+    "expected_roles": ["product owner"],
+    "expected_deliverables": ["customer portal", "login", "billing history"]
+  },
+  {
+    "id": "sw-partner-api",
+    "project_type": "software",
+    "text": "Develop a REST API with rate limiting and API keys for partner integrations. Tech lead will own delivery. Deadline is 2026-09-30. Budget is 18000 USD.",
+    "expected_dates": ["2026-09-30"],
+    "expected_budgets": ["18000 USD"],
+    "expected_roles": ["tech lead"],
+    "expected_deliverables": ["REST API", "rate limiting", "API keys"]
+  },
+  {
+    "id": "design-logo",
+    "project_type": "design",
+    "text": "Design a new logo and brand identity for our startup. The marketing lead needs final files by April 10, 2026. Budget is $7,500.",
+    "expected_dates": ["April 10, 2026"],
+    "expected_budgets": ["$7,500"],
+    "expected_roles": ["marketing lead"],
+    "expected_deliverables": ["logo", "brand identity"]
+  },
+  {
+    "id": "design-ui-kit",
+    "project_type": "design",
+    "text": "Create a mobile app UI kit in Figma. Deliver 20 screens and a component library. Business analyst will review weekly. Budget €12,000. Launch Q3 2026.",
+    "expected_dates": ["Q3 2026"],
+    "expected_budgets": ["€12,000"],
+    "expected_roles": ["business analyst"],
+    "expected_deliverables": ["app UI kit", "20 screens", "component library"]
+  },
+  {
+    "id": "mkt-social",
+    "project_type": "marketing",
+    "text": "We need a social media campaign for our coffee shop. Create 15 posts and a landing page. Budget is $3,000. Marketing lead approves creative. Start in 3 weeks.",
+    "expected_dates": ["3 weeks"],
+    "expected_budgets": ["$3,000"],
+    "expected_roles": ["marketing lead"],
+    "expected_deliverables": ["social media campaign", "15 posts", "landing page"]
+  },
+  {
+    "id": "mkt-seo",
+    "project_type": "marketing",
+    "text": "We need an SEO audit and a content plan. Deliver keyword research and 10 blog outlines. Project manager will coordinate. Budget £2,500. Completion by 12/31/2026.",
+    "expected_dates": ["12/31/2026"],
+    "expected_budgets": ["£2,500"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["SEO audit", "content plan", "keyword research", "10 blog outlines"]
+  },
+  {
+    "id": "event-launch",
+    "project_type": "event",
+    "text": "We need a product launch event for 200 guests. Need venue booking, catering, and AV setup. Budget is $25,000. Event date is June 5, 2026. Project manager owns logistics.",
+    "expected_dates": ["June 5, 2026"],
+    "expected_budgets": ["$25,000"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["product launch event", "venue booking", "catering", "AV setup"]
+  },
+  {
+    "id": "content-blog",
+    "project_type": "content",
+    "text": "Create a 6-part blog series about sustainable packaging. Need 6 articles and 12 social captions. Product manager will review. Budget $4,800. First draft in 4 weeks.",
+    "expected_dates": ["4 weeks"],
+    "expected_budgets": ["$4,800"],
+    "expected_roles": ["product manager"],
+    "expected_deliverables": ["blog series", "6 articles", "12 social captions"]
+  },
+  {
+    "id": "consulting-gtm",
+    "project_type": "consulting",
+    "text": "We need a go-to-market strategy for a new B2B product. Develop pricing recommendations and a 90-day roadmap. Business analyst leads the work. Budget is 30000 USD. Delivery by 2026-11-15.",
+    "expected_dates": ["2026-11-15"],
+    "expected_budgets": ["30000 USD"],
+    "expected_roles": ["business analyst"],
+    "expected_deliverables": ["go-to-market strategy", "pricing recommendations", "90-day roadmap"]
+  },
+  {
+    "id": "sw-ecommerce",
+    "project_type": "software",
+    "text": "Build an e-commerce store for handmade furniture. Customers should browse products, pay online, and track orders. Tech lead owns the build. Budget is $60k. Launch by 2026-05-01.",
+    "expected_dates": ["2026-05-01"],
+    "expected_budgets": ["$60k"],
+    "expected_roles": ["tech lead"],
+    "expected_deliverables": ["e-commerce store", "browse products", "pay online", "track orders"]
+  },
+  {
+    "id": "sw-dashboard",
+    "project_type": "software",
+    "text": "Create an analytics dashboard that shows revenue, churn, and pipeline metrics. Project manager will coordinate. Budget is $15,500. Delivery in 8 weeks.",
+    "expected_dates": ["8 weeks"],
+    "expected_budgets": ["$15,500"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["analytics dashboard", "revenue", "churn", "pipeline metrics"]
+  },
+  {
+    "id": "design-brand-refresh",
+    "project_type": "design",
+    "text": "We need a brand refresh for our fintech company. Design a new logo, color palette, and typography guide. Marketing lead will approve. Budget is £18,000. Complete by 2026-07-20.",
+    "expected_dates": ["2026-07-20"],
+    "expected_budgets": ["£18,000"],
+    "expected_roles": ["marketing lead"],
+    "expected_deliverables": ["brand refresh", "logo", "color palette", "typography guide"]
+  },
+  {
+    "id": "mkt-paid-ads",
+    "project_type": "marketing",
+    "text": "Develop a paid ads campaign for a fitness app. Create ad copy for Google and Meta. Budget is $9,250. Product owner sets targets. Launch in 2 months.",
+    "expected_dates": ["2 months"],
+    "expected_budgets": ["$9,250"],
+    "expected_roles": ["product owner"],
+    "expected_deliverables": ["paid ads campaign", "ad copy", "Google and Meta"]
+  },
+  {
+    "id": "content-video",
+    "project_type": "content",
+    "text": "Create a 3-minute explainer video for our SaaS product. Need scriptwriting, animation, and voiceover. Project manager will coordinate. Budget is $6,000. Delivery by March 30, 2026.",
+    "expected_dates": ["March 30, 2026"],
+    "expected_budgets": ["$6,000"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["explainer video", "scriptwriting", "animation", "voiceover"]
+  },
+  {
+    "id": "research-interviews",
+    "project_type": "research",
+    "text": "We need user research for a banking app. Conduct 12 interviews and deliver a findings report. Business analyst leads. Budget 14000 USD. Finish in 5 weeks.",
+    "expected_dates": ["5 weeks"],
+    "expected_budgets": ["14000 USD"],
+    "expected_roles": ["business analyst"],
+    "expected_deliverables": ["user research", "12 interviews", "findings report"]
+  },
+  {
+    "id": "construction-office",
+    "project_type": "construction",
+    "text": "Design a 2,000 sq ft office renovation. Need floor plans, permits, and a contractor schedule. Project manager owns delivery. Budget is $150,000. Start by 2026-08-01.",
+    "expected_dates": ["2026-08-01"],
+    "expected_budgets": ["$150,000"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["office renovation", "floor plans", "permits", "contractor schedule"]
+  },
+  {
+    "id": "sw-fitness-app",
+    "project_type": "software",
+    "text": "Develop a fitness tracking app for iOS and Android. Need workout logging and progress charts. Tech lead will own it. Budget is $75k. Launch by September 12, 2026.",
+    "expected_dates": ["September 12, 2026"],
+    "expected_budgets": ["$75k"],
+    "expected_roles": ["tech lead"],
+    "expected_deliverables": ["fitness tracking app", "workout logging", "progress charts"]
+  },
+  {
+    "id": "design-social-templates",
+    "project_type": "design",
+    "text": "Create social media templates for a restaurant. Need 10 Instagram post templates and 5 story templates. Marketing lead reviews. Budget is $1,800. Delivery in 3 weeks.",
+    "expected_dates": ["3 weeks"],
+    "expected_budgets": ["$1,800"],
+    "expected_roles": ["marketing lead"],
+    "expected_deliverables": ["social media templates", "10 Instagram post templates", "5 story templates"]
+  },
+  {
+    "id": "mkt-email-sequence",
+    "project_type": "marketing",
+    "text": "Build an email marketing sequence for a course launch. Create 7 emails and a landing page. Product owner approves. Budget is $2,400. Launch in 6 weeks.",
+    "expected_dates": ["6 weeks"],
+    "expected_budgets": ["$2,400"],
+    "expected_roles": ["product owner"],
+    "expected_deliverables": ["email marketing sequence", "7 emails", "landing page"]
+  },
+  {
+    "id": "sw-crm-migration",
+    "project_type": "software",
+    "text": "We need a data migration from legacy CRM to Salesforce. Develop mapping rules and a rollback plan. Business analyst will coordinate. Budget is $32,000. Complete by 2026-10-10.",
+    "expected_dates": ["2026-10-10"],
+    "expected_budgets": ["$32,000"],
+    "expected_roles": ["business analyst"],
+    "expected_deliverables": ["data migration", "mapping rules", "rollback plan"]
+  },
+  {
+    "id": "content-ugc",
+    "project_type": "content",
+    "text": "Create 20 user-generated content videos for our skincare brand. Need scripting and editing. Marketing lead will approve. Budget is $11,000. Delivery by July 8, 2026.",
+    "expected_dates": ["July 8, 2026"],
+    "expected_budgets": ["$11,000"],
+    "expected_roles": ["marketing lead"],
+    "expected_deliverables": ["user-generated content videos", "scripting", "editing"]
+  },
+  {
+    "id": "vague-website",
+    "project_type": "software",
+    "text": "We need a website. Budget flexible. Launch ASAP. Project manager will help.",
+    "expected_dates": [],
+    "expected_budgets": [],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["website"]
+  },
+  {
+    "id": "sw-hotel-booking",
+    "project_type": "software",
+    "text": "Build a booking portal for a hotel. Phase 1 in 4 weeks, phase 2 in 12 weeks. Tech lead owns delivery. Budget is €40,000.",
+    "expected_dates": ["4 weeks", "12 weeks"],
+    "expected_budgets": ["€40,000"],
+    "expected_roles": ["tech lead"],
+    "expected_deliverables": ["booking portal"]
+  },
+  {
+    "id": "design-banking-app",
+    "project_type": "design",
+    "text": "Redesign our mobile banking app. Create a new onboarding flow and a transaction history screen. Product manager will coordinate. Budget is $28,000. Delivery by 2026-12-01.",
+    "expected_dates": ["2026-12-01"],
+    "expected_budgets": ["$28,000"],
+    "expected_roles": ["product manager"],
+    "expected_deliverables": ["mobile banking app", "onboarding flow", "transaction history screen"]
+  },
+  {
+    "id": "event-conference",
+    "project_type": "event",
+    "text": "We need a 2-day conference for 300 attendees. Need speaker coordination, venue booking, and catering. Project manager owns logistics. Budget is $95,000. Event date is October 22, 2026.",
+    "expected_dates": ["October 22, 2026"],
+    "expected_budgets": ["$95,000"],
+    "expected_roles": ["project manager"],
+    "expected_deliverables": ["conference", "speaker coordination", "venue booking", "catering"]
+  }
+]

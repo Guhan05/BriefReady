@@ -6,6 +6,7 @@ from fastapi import Request
 
 from app.models.audit import AuditLog, AuditAction
 from app.models.user import User
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +25,11 @@ class AuditService:
         details: Optional[Dict[str, Any]] = None,
         success: bool = True,
         error_message: Optional[str] = None,
-    ) -> AuditLog:
-        """Log an audit event"""
-        
+    ) -> Optional[AuditLog]:
+        """Log an audit event (no-op when AUDIT_LOG_ENABLED is false)."""
+        if not settings.AUDIT_LOG_ENABLED:
+            return None
+
         # Extract request info
         ip_address = None
         user_agent = None

@@ -2,28 +2,31 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 import time
 import logging
 
 from app.core.config import settings
-from app.db.base import init_db
+from app.core.rate_limit import limiter
+from app.db.base import init_db, purge_expired_audit_logs
 from app.api.routes import auth, projects, public
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Rate limiter
-limiter = Limiter(key_func=get_remote_address)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
     await init_db()
+    # Honour AUDIT_LOG_RETENTION_DAYS without blocking startup if the table or
+    # dialect does not support the delete yet.
+    try:
+        await purge_expired_audit_logs()
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning("Audit log retention purge skipped: %s", exc)
     yield
     # Shutdown
     pass
@@ -72,7 +75,12 @@ async def add_security_headers(request: Request, call_next):
     # HSTS (only in production with HTTPS)
     if not settings.DEBUG:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    
+
+    # Never let search engines index unauthenticated client-portal pages or
+    # their API responses, even if a token leaks into a referrer/crawl log.
+    if request.url.path.startswith(f"{settings.API_V1_STR}/public"):
+        response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+
     return response
 
 

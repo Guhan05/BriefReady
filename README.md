@@ -58,7 +58,7 @@ Agencies and freelancers waste countless hours clarifying vague client requests.
 │   (React + TS)  │◄───►│   (FastAPI)     │◄───►│   (PostgreSQL)  │
 │   - Vite        │     │   - SQLAlchemy  │     │   - AsyncPG     │
 │   - Tailwind    │     │   - Pydantic    │     │   - Alembic     │
-│   - Zustand     │     │   - OpenAI      │     │                 │
+│   - Context     │     │   - OpenAI      │     │                 │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
                               │
                               ▼
@@ -134,7 +134,7 @@ BriefReady/
 
 ### Prerequisites
 - Docker & Docker Compose
-- OpenAI API key (for AI features)
+- OpenAI API key (**optional**; without one the app runs the deterministic rule-based analyzer with `AI_MODE=fallback`)
 
 ### Quick Start
 
@@ -143,8 +143,8 @@ BriefReady/
 cd BriefReady
 
 # Configure environment
-cp backend/.env.example backend/.env
-# Edit backend/.env and add your OPENAI_API_KEY
+cp .env.example .env
+# Optional: add OPENAI_API_KEY and set AI_MODE=auto to use the LLM path
 
 # Start all services
 docker-compose up -d
@@ -152,7 +152,7 @@ docker-compose up -d
 # Access:
 # Frontend: http://localhost:3000
 # Backend API: http://localhost:8000
-# API Docs: http://localhost:8000/docs
+# API Docs: http://localhost:8000/docs (only when DEBUG=true)
 ```
 
 ### Development Mode
@@ -195,7 +195,10 @@ Once running, visit:
 | POST | `/api/v1/projects/{id}/regenerate-brief` | Regenerate brief with answers |
 | PATCH | `/api/v1/projects/{id}/brief` | Save brief edits / finalize |
 | POST | `/api/v1/projects/{id}/export` | Export brief (pdf/docx/md/json) |
-| POST | `/api/v1/projects/{id}/share` | Create a client magic-link token |
+| POST | `/api/v1/projects/{id}/share` | Create/rotate a client magic-link token |
+| DELETE | `/api/v1/projects/{id}/share` | Revoke a client magic-link token |
+| PATCH | `/api/v1/projects/{id}/brief/checklist` | Persist checklist ticks |
+| GET | `/api/v1/projects/stats` | Account-wide dashboard aggregates |
 | GET | `/api/v1/public/{token}` | Public questions (no auth) |
 | PATCH | `/api/v1/public/{token}/questions/{cid}` | Client answers a question (no auth) |
 
@@ -204,7 +207,7 @@ Once running, visit:
 - **Clean, professional design** with Tailwind CSS
 - **Responsive** - works on desktop, tablet, mobile
 - **Accessible** - semantic HTML, ARIA labels, keyboard navigation
-- **Dark mode ready** (coming in Round 2)
+- **Dark mode:** not implemented yet (planned for a later round)
 - **Progressive disclosure** - complexity hidden until needed
 - **Visual confidence indicators** for AI-generated content
 
@@ -213,8 +216,15 @@ Once running, visit:
 ### Authentication & Authorization
 - **JWT (HS256)** with 7-day expiry, refresh token rotation ready
 - **bcrypt** password hashing (cost factor 12)
-- **Rate limiting** on auth endpoints (login: 10/min, register: 5/min)
-- **Password policy**: 12+ chars, uppercase, lowercase, number, special char
+- **Rate limiting** on auth endpoints (login: 10/min, register: 5/min) and the public portal (`RATE_LIMIT_PUBLIC`, default 30/min)
+- **Password policy**: 12+ chars, uppercase, lowercase, number, special char (configurable)
+
+### Client portal
+- **Bearer token**: `secrets.token_urlsafe(32)`, 30-day expiry, rotate and revoke endpoints
+- **Scoped**: answers can only touch questions belonging to the token's project
+- **Uniform 404** for invalid, expired and revoked tokens
+- **No-index**: `X-Robots-Tag` on public API responses, a `noindex` meta tag, nginx header and `robots.txt`
+- **Audited**: public answers are recorded with the project id; 5,000-character answer cap
 
 ### API Security
 - **Pydantic validation** on all inputs (prevents injection)
@@ -293,15 +303,39 @@ pre-commit run --all-files
 | Round | Timeline | Deliverables |
 |-------|----------|--------------|
 | **Round 1** | Weeks 1-3 | Core MVP: Auth, Projects, AI Analysis, Clarifications, Brief Generation |
-| **Round 2** | Weeks 4-6 | Collaboration, Client Portal, Export, Templates, Polish |
+| **Round 2** | Weeks 4-6 | Collaboration, Client Portal, Export, Traceability, Evaluation (templates deferred) |
 | **Round 3** | Weeks 7-9 | Integrations, Analytics, Smart Templates, Marketplace Prep |
 
-### Expected Impact
+### Expected Impact (targets, not measured results)
 
-- **Time Savings**: 60-80% reduction in brief clarification time
-- **Quality**: 90%+ client satisfaction on brief clarity
-- **Revenue**: Faster project kickoff → more billable hours
-- **Scale**: Handle 3x more concurrent projects per PM
+- **Time savings:** target 60-80% reduction in brief clarification time (to be
+  validated with real users).
+- **Quality:** target 90%+ client satisfaction on brief clarity (to be
+  validated).
+- **Revenue:** faster project kickoff could increase billable hours.
+- **Scale:** target 3x more concurrent projects per PM.
+
+## 🧪 Testing and evaluation
+
+```bash
+# Backend regression suite (in-memory SQLite; 23 tests)
+docker compose exec backend python -m pytest -q
+
+# Reproducible analysis evaluation (26 labelled samples)
+docker compose exec backend python scripts/run_eval.py --mode fallback
+
+# Live end-to-end API smoke test
+docker compose exec backend python scripts/smoke_round2.py
+
+# TypeScript
+cd frontend && npx tsc --noEmit
+```
+
+The evaluation gold set is `backend/eval/gold_set.json`; the harness is
+`backend/app/services/eval_harness.py`. The fallback run currently reports
+100% explicit-item recall and 100% quote-found on that small synthetic set.
+That is a regression baseline, **not** a claim of general NLU quality (see
+`docs/ROUND2_SUBMISSION.md` for the limitations).
 
 ## 📄 License
 

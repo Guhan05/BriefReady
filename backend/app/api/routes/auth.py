@@ -2,22 +2,23 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import timedelta
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 
 from app.api.deps import get_auth_service, get_current_active_user
+from app.core.config import settings
+from app.core.rate_limit import limiter
 from app.schemas.user import UserCreate, UserResponse, Token, UserUpdate, PasswordChange
 from app.models.user import User
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# Rate limiter for auth endpoints
-auth_limiter = Limiter(key_func=get_remote_address)
+# Rate limiting uses the shared limiter so every instance shares the same
+# per-IP bucket. Limits are configured in Settings.
+auth_limiter = limiter
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-@auth_limiter.limit("5/minute")
+@auth_limiter.limit(settings.RATE_LIMIT_AUTH_REGISTER)
 async def register(
     request: Request,
     user_data: UserCreate,
@@ -36,7 +37,7 @@ async def register(
 
 
 @router.post("/login", response_model=Token)
-@auth_limiter.limit("10/minute")
+@auth_limiter.limit(settings.RATE_LIMIT_AUTH_LOGIN)
 async def login(
     request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
@@ -60,7 +61,7 @@ async def login(
 
 
 @router.post("/logout")
-@auth_limiter.limit("20/minute")
+@auth_limiter.limit(settings.RATE_LIMIT_API_DEFAULT)
 async def logout(
     request: Request,
     current_user: User = Depends(get_current_active_user),
@@ -71,7 +72,7 @@ async def logout(
 
 
 @router.post("/change-password")
-@auth_limiter.limit("5/minute")
+@auth_limiter.limit(settings.RATE_LIMIT_AUTH_REGISTER)
 async def change_password(
     request: Request,
     password_data: PasswordChange,
@@ -88,7 +89,7 @@ async def change_password(
 
 
 @router.get("/me", response_model=UserResponse)
-@auth_limiter.limit("60/minute")
+@auth_limiter.limit(settings.RATE_LIMIT_API_DEFAULT)
 async def get_current_user_info(
     request: Request,
     current_user: User = Depends(get_current_active_user)
@@ -97,7 +98,7 @@ async def get_current_user_info(
 
 
 @router.patch("/me", response_model=UserResponse)
-@auth_limiter.limit("20/minute")
+@auth_limiter.limit(settings.RATE_LIMIT_API_DEFAULT)
 async def update_current_user(
     request: Request,
     user_data: UserUpdate,

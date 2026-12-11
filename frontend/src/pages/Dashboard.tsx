@@ -4,6 +4,8 @@ import { Plus, Briefcase, TrendingUp, Clock, FileText, Search, Trash2, AlertTria
 import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
+import { api } from '../services/api';
+import type { ProjectStats } from '../types';
 import { cn, formatDate, getStatusColor, getProjectTypeLabel } from '../lib/utils';
 
 export function Dashboard() {
@@ -13,6 +15,14 @@ export function Dashboard() {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<string>('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [stats, setStats] = useState<ProjectStats>({
+    total: 0,
+    active: 0,
+    completed: 0,
+    drafts: 0,
+    archived: 0,
+    open_questions: 0,
+  });
 
   const handleDelete = async (projectId: string) => {
     try {
@@ -26,6 +36,23 @@ export function Dashboard() {
   useEffect(() => {
     fetchProjects(pagination.page, statusFilter);
   }, [fetchProjects, statusFilter, pagination.page]);
+
+  // Aggregate cards come from the server so they cover the whole account, not
+  // just the current page. Refetch when the project count changes.
+  useEffect(() => {
+    let active = true;
+    api
+      .getProjectStats()
+      .then((next) => {
+        if (active) setStats(next);
+      })
+      .catch(() => {
+        // Non-critical: leave the previous numbers in place.
+      });
+    return () => {
+      active = false;
+    };
+  }, [pagination.total]);
 
   // Reset page to 1 when filter changes
   useEffect(() => {
@@ -45,13 +72,6 @@ export function Dashboard() {
     }
     return true;
   });
-
-  const stats = {
-    total: pagination.total,
-    active: projects.filter(p => p.status === 'analyzing' || p.status === 'clarifying').length,
-    completed: projects.filter(p => p.status === 'finalized').length,
-    drafts: projects.filter(p => p.status === 'draft').length,
-  };
 
   return (
     <div className="space-y-6">

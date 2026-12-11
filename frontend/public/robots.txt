@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+# Client magic-link portals are private and must never be indexed.
+Disallow: /public/

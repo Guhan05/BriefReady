@@ -39,6 +39,7 @@ export function ProjectDetail() {
     analyzeProject,
     answerClarification,
     updateBrief,
+    updateChecklist,
     regenerateBrief,
     addClarification,
     deleteProject,
@@ -72,10 +73,14 @@ export function ProjectDetail() {
   const unresolvedClarifications = clarifications.filter((c) => !c.is_resolved);
   const resolvedClarifications = clarifications.filter((c) => c.is_resolved);
 
-  const handleAnswerClarification = async (clarification: Clarification, answer: string) => {
+  const handleAnswerClarification = async (
+    clarification: Clarification,
+    answer: string,
+    answeredBy: 'client' | 'ai_suggestion' = 'client'
+  ) => {
     if (!answer.trim()) return;
     try {
-      await answerClarification(project.id, clarification.id, { answer: answer.trim(), answered_by: 'client' });
+      await answerClarification(project.id, clarification.id, { answer: answer.trim(), answered_by: answeredBy });
     } catch (error) {
       console.error('Failed to answer clarification:', error);
     }
@@ -140,6 +145,7 @@ export function ProjectDetail() {
       content_requirements: updatedBrief.content_requirements,
       compliance_requirements: updatedBrief.compliance_requirements,
       is_final: updatedBrief.is_final,
+      checklist: updatedBrief.checklist,
     });
   };
 
@@ -170,13 +176,23 @@ export function ProjectDetail() {
     addToast({ type: 'success', title: 'Questions copied', message: `${clarifications.length} questions copied to clipboard` });
   };
 
-  const handleGenerateLink = async (): Promise<string | null> => {
+  const handleGenerateLink = async (regenerate = false): Promise<string | null> => {
     try {
-      const { path } = await api.createShareLink(project.id);
+      const { path } = await api.createShareLink(project.id, regenerate);
       return `${window.location.origin}${path}`;
     } catch (err: any) {
       addToast({ type: 'error', title: 'Could not create link', message: getErrorMessage(err, 'Please try again') });
       return null;
+    }
+  };
+
+  const handleRevokeLink = async () => {
+    try {
+      await api.revokeShareLink(project.id);
+      addToast({ type: 'success', title: 'Link revoked', message: 'The old client link no longer works.' });
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Could not revoke link', message: getErrorMessage(err, 'Please try again') });
+      throw err;
     }
   };
 
@@ -377,6 +393,9 @@ export function ProjectDetail() {
           projectType={project.project_type}
           onSave={handleSaveBrief}
           onExport={handleExportBrief}
+          onChecklistChange={async (_, checklist) => {
+            await updateChecklist(project.id, checklist);
+          }}
           readOnly={false}
         />
       )}
@@ -391,6 +410,7 @@ export function ProjectDetail() {
           analysis={analysis}
           onCopyAll={handleCopyAllQuestions}
           onGenerateLink={handleGenerateLink}
+          onRevokeLink={handleRevokeLink}
           newQuestion={newQuestion}
           setNewQuestion={setNewQuestion}
           newQuestionCategory={newQuestionCategory}
@@ -529,6 +549,7 @@ function ClarificationsTab({
   analysis,
   onCopyAll,
   onGenerateLink,
+  onRevokeLink,
   newQuestion,
   setNewQuestion,
   newQuestionCategory,
@@ -558,11 +579,21 @@ function ClarificationsTab({
     setExpandedAnswers((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleShare = async () => {
+  const handleShare = async (regenerate = false) => {
     setShareLoading(true);
-    const link = await onGenerateLink?.();
+    const link = await onGenerateLink?.(regenerate);
     setShareLink(link || null);
     setShareLoading(false);
+  };
+
+  const handleRevoke = async () => {
+    setShareLoading(true);
+    try {
+      await onRevokeLink?.();
+      setShareLink(null);
+    } finally {
+      setShareLoading(false);
+    }
   };
 
   const copyShare = async () => {
@@ -584,7 +615,7 @@ function ClarificationsTab({
           <button onClick={onCopyAll} className="btn-secondary text-sm">
             <Copy className="w-4 h-4 mr-1.5" /> Copy questions
           </button>
-          <button onClick={handleShare} disabled={shareLoading} className="btn-primary text-sm">
+          <button onClick={() => handleShare(false)} disabled={shareLoading} className="btn-primary text-sm">
             <Share2 className="w-4 h-4 mr-1.5" /> {shareLoading ? 'Creating...' : 'Share with client'}
           </button>
         </div>
@@ -606,6 +637,15 @@ function ClarificationsTab({
             <button onClick={copyShare} className="btn-primary text-sm">
               <Copy className="w-4 h-4 mr-1.5" /> Copy
             </button>
+          </div>
+          <div className="flex flex-wrap gap-3 mt-3 text-xs">
+            <button onClick={() => handleShare(true)} disabled={shareLoading} className="text-primary-700 hover:underline font-medium">
+              Rotate link
+            </button>
+            <button onClick={handleRevoke} disabled={shareLoading} className="text-red-600 hover:underline font-medium">
+              Revoke link
+            </button>
+            <span className="text-primary-700/80">Links expire automatically after 30 days.</span>
           </div>
         </div>
       )}
@@ -752,6 +792,7 @@ function ClarificationCard({
   isResolved,
 }: any) {
   const { label, color } = getPriorityLabel(clarification.priority);
+  const [usedSuggestion, setUsedSuggestion] = useState(false);
 
   return (
     <div className="card p-6">
@@ -774,7 +815,10 @@ function ClarificationCard({
                   <span>Suggested: {clarification.ai_suggested_answer}</span>
                   <button
                     type="button"
-                    onClick={() => onAnswerInputChange?.(clarification.ai_suggested_answer)}
+                    onClick={() => {
+                      onAnswerInputChange?.(clarification.ai_suggested_answer);
+                      setUsedSuggestion(true);
+                    }}
                     className="text-blue-700 font-medium underline flex-shrink-0"
                   >
                     Use suggestion
@@ -791,7 +835,7 @@ function ClarificationCard({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => onAnswer(clarification, answerInput)}
+                  onClick={() => onAnswer(clarification, answerInput, usedSuggestion ? 'ai_suggestion' : 'client')}
                   disabled={!answerInput.trim()}
                   className="btn-primary"
                 >
@@ -806,9 +850,13 @@ function ClarificationCard({
 
           {isResolved && (
             <div className="mt-4 p-4 bg-green-50 rounded-lg">
-              <div className="flex items-center gap-2 text-sm text-green-800 mb-2">
+              <div className="flex items-center gap-2 text-sm text-green-800 mb-2 flex-wrap">
                 <CheckCircle className="w-4 h-4" />
-                Answered by {clarification.answered_by || 'client'}
+                {clarification.answered_by === 'ai_suggestion' ? (
+                  <span className="badge bg-blue-100 text-blue-800">AI suggested · confirmed by client</span>
+                ) : (
+                  <span>Answered by {clarification.answered_by || 'client'}</span>
+                )}
                 {clarification.answered_at ? ` on ${formatDate(clarification.answered_at)}` : ''}
               </div>
               <p className="text-green-700">{clarification.answer}</p>

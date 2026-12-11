@@ -30,6 +30,17 @@ export function PublicProject() {
   const [submitting, setSubmitting] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState<Record<string, boolean>>({});
 
+  // Magic-link pages must never be indexed (tokens can leak via referrers).
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow, noarchive';
+    document.head.appendChild(meta);
+    return () => {
+      document.head.removeChild(meta);
+    };
+  }, []);
+
   useEffect(() => {
     if (!token) return;
     let active = true;

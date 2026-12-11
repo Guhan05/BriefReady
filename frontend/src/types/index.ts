@@ -147,6 +147,7 @@ export interface Clarification {
   answered_at: string | null;
   is_resolved: boolean;
   created_at: string;
+  source?: 'ai' | 'user';
 }
 
 export interface ClarificationCreate {
@@ -184,6 +185,7 @@ export interface Brief {
   is_final: boolean;
   generated_by_ai: boolean;
   section_statuses?: Record<string, string> | null;
+  checklist?: Record<string, string[]> | null;
   created_at: string;
   updated_at: string;
 }
@@ -250,6 +252,15 @@ export interface ProjectListResponse {
   page_size: number;
 }
 
+export interface ProjectStats {
+  total: number;
+  active: number;
+  completed: number;
+  drafts: number;
+  archived: number;
+  open_questions: number;
+}
+
 export interface Token {
   access_token: string;
   token_type: string;
@@ -273,8 +284,6 @@ export interface UserCreate {
 export interface UserUpdate {
   full_name?: string;
   company_name?: string;
-  role?: UserRole;
-  is_active?: boolean;
 }
 
 export interface BriefUpdate {
@@ -295,6 +304,7 @@ export interface BriefUpdate {
   content_requirements?: any | null;
   compliance_requirements?: any | null;
   is_final?: boolean;
+  checklist?: Record<string, string[]> | null;
 }
 
 export interface BriefExportRequest {

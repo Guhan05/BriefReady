@@ -47,6 +47,16 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH_LOGIN: str = "10/minute"
     RATE_LIMIT_AUTH_REGISTER: str = "5/minute"
     RATE_LIMIT_API_DEFAULT: str = "100/minute"
+    RATE_LIMIT_PUBLIC: str = "30/minute"
+
+    # Client portal
+    SHARE_TOKEN_TTL_DAYS: int = 30
+    MAX_ANSWER_LENGTH: int = 5000
+
+    # AI mode: "auto" (try LLM, fall back on error), "fallback" (rule-based only),
+    # or "llm" (still falls back if the API is unavailable). The public demo can
+    # use "fallback" to avoid spending tokens / waiting on quota errors.
+    AI_MODE: str = "auto"
 
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/briefready"

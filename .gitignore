@@ -64,6 +64,6 @@ backend/uploads/
 # Docker
 .docker/
 
-# Alembic
-backend/alembic/versions/*.py
-!backend/alembic/versions/001_initial.py
+# Alembic migrations are source code and must be committed. (Earlier versions
+# of this file ignored backend/alembic/versions/*.py, which silently hid new
+# migrations from git and caused a duplicate revision.)

@@ -5,6 +5,14 @@
 #      - briefready-web  VITE_API_URL   (https://<api>.onrender.com/api/v1)
 #      - briefready-api  BACKEND_CORS_ORIGINS (["https://<web>.onrender.com"])
 #    then redeploy both.
+#
+# IMPORTANT (checked Dec 2026): Render's *free* PostgreSQL expires 30 days after
+# creation (plus a 14-day grace period). For a demo that must stay up through
+# judging, either upgrade the database to a paid plan or use an external
+# PostgreSQL such as Neon (free tier, no 30-day expiry) and replace the
+# fromDatabase block with a DATABASE_URL sync:false value. Free web services
+# also spin down after 15 minutes idle (first request ~1 minute) and have an
+# ephemeral filesystem (uploads are lost on redeploy).
 
 databases:
   - name: briefready-db
@@ -33,6 +41,11 @@ services:
         value: HS256
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "10080"
+      # Demo mode: deterministic rule-based analysis, zero token spend and no
+      # quota-error latency. Set AI_MODE=auto (and provide OPENAI_API_KEY) to
+      # re-enable the LLM path.
+      - key: AI_MODE
+        value: fallback
       # Update this to your static site URL after the first deploy.
       - key: BACKEND_CORS_ORIGINS
         value: '["https://briefready-web.onrender.com"]'

@@ -1,8 +1,25 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 import uuid
+from app.core.config import settings
 from app.models.project import ProjectStatus, ProjectType
+
+
+def validate_checklist_shape(value: Optional[Dict[str, List[str]]]) -> Optional[Dict[str, List[str]]]:
+    """Bound the persisted checklist so it cannot be used as an unbounded JSON store."""
+    if value is None:
+        return value
+    if len(value) > 100:
+        raise ValueError("Checklist may contain at most 100 sections")
+    for key, items in value.items():
+        if len(key) > 100:
+            raise ValueError("Checklist section names must be 100 characters or fewer")
+        if not isinstance(items, list) or len(items) > 500:
+            raise ValueError("Checklist sections may contain at most 500 items")
+        if any(len(str(item)) > 200 for item in items):
+            raise ValueError("Checklist items must be 200 characters or fewer")
+    return value
 
 
 class ProjectBase(BaseModel):
@@ -49,6 +66,17 @@ class ProjectListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class ProjectStats(BaseModel):
+    """Server-side dashboard aggregates for the current user (not the page)."""
+
+    total: int = 0
+    active: int = 0
+    completed: int = 0
+    drafts: int = 0
+    archived: int = 0
+    open_questions: int = 0
 
 
 class BriefSection(BaseModel):
@@ -116,8 +144,17 @@ class ClarificationResponse(BaseModel):
 
 
 class ClarificationAnswer(BaseModel):
-    answer: str
+    answer: str = Field(..., min_length=1, max_length=settings.MAX_ANSWER_LENGTH)
     answered_by: str = "client"
+
+
+class ChecklistUpdate(BaseModel):
+    checklist: Dict[str, List[str]] = Field(default_factory=dict)
+
+    @field_validator("checklist")
+    @classmethod
+    def _validate_checklist(cls, value: Dict[str, List[str]]) -> Dict[str, List[str]]:
+        return validate_checklist_shape(value) or {}
 
 
 class BriefUpdate(BaseModel):
@@ -138,6 +175,14 @@ class BriefUpdate(BaseModel):
     content_requirements: Optional[Any] = None
     compliance_requirements: Optional[Any] = None
     is_final: Optional[bool] = None
+    checklist: Optional[Dict[str, List[str]]] = None
+
+    @field_validator("checklist")
+    @classmethod
+    def _validate_checklist(
+        cls, value: Optional[Dict[str, List[str]]]
+    ) -> Optional[Dict[str, List[str]]]:
+        return validate_checklist_shape(value)
 
 
 class BriefResponse(BaseModel):
@@ -163,6 +208,7 @@ class BriefResponse(BaseModel):
     is_final: bool
     generated_by_ai: bool
     section_statuses: Optional[Dict[str, str]] = None
+    checklist: Optional[Dict[str, List[str]]] = None
     created_at: datetime
     updated_at: datetime
 

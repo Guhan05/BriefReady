@@ -21,11 +21,18 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-def get_url():
+def get_sync_url():
+    """Sync URL for offline SQL generation (psycopg2 / sqlite3)."""
     return settings.DATABASE_URL.replace("+asyncpg", "").replace("+aiosqlite", "")
 
+
+def get_async_url():
+    """Keep the async driver for online migrations (asyncpg / aiosqlite)."""
+    return settings.DATABASE_URL
+
+
 def run_migrations_offline() -> None:
-    url = get_url()
+    url = get_sync_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -44,7 +51,7 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     configuration = config.get_section(config.config_ini_section)
-    configuration["sqlalchemy.url"] = get_url()
+    configuration["sqlalchemy.url"] = get_async_url()
     connectable = async_engine_from_config(
         configuration,
         prefix="sqlalchemy.",

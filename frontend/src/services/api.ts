@@ -2,7 +2,7 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import type { 
   Project, ProjectCreate, ProjectUpdate, ProjectListResponse, ProjectWithAnalysis,
   Brief, BriefUpdate, Clarification, ClarificationCreate, ClarificationAnswer,
-  User, UserCreate, UserUpdate, Token, BriefExportRequest, PasswordChange
+  User, UserCreate, UserUpdate, Token, BriefExportRequest, PasswordChange, ProjectStats
 } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -136,6 +136,11 @@ class ApiService {
     return response.data;
   }
 
+  async getProjectStats(): Promise<ProjectStats> {
+    const response = await this.client.get<ProjectStats>('/projects/stats');
+    return response.data;
+  }
+
   async updateProject(projectId: string, data: ProjectUpdate): Promise<Project> {
     const response = await this.client.patch<Project>(`/projects/${projectId}`, data);
     return response.data;
@@ -170,6 +175,11 @@ class ApiService {
     return response.data;
   }
 
+  async updateBriefChecklist(projectId: string, checklist: Record<string, string[]>): Promise<Brief> {
+    const response = await this.client.patch<Brief>(`/projects/${projectId}/brief/checklist`, { checklist });
+    return response.data;
+  }
+
   async regenerateBrief(projectId: string): Promise<Brief> {
     const response = await this.client.post<Brief>(`/projects/${projectId}/regenerate-brief`);
     return response.data;
@@ -183,9 +193,17 @@ class ApiService {
   }
 
   // Sharing / public portal
-  async createShareLink(projectId: string): Promise<{ token: string; path: string }> {
-    const response = await this.client.post<{ token: string; path: string }>(`/projects/${projectId}/share`);
+  async createShareLink(projectId: string, regenerate = false): Promise<{ token: string; path: string; expires_at?: string | null }> {
+    const response = await this.client.post<{ token: string; path: string; expires_at?: string | null }>(
+      `/projects/${projectId}/share`,
+      null,
+      { params: { regenerate } }
+    );
     return response.data;
+  }
+
+  async revokeShareLink(projectId: string): Promise<void> {
+    await this.client.delete(`/projects/${projectId}/share`);
   }
 
   async getPublicProject(token: string): Promise<any> {
