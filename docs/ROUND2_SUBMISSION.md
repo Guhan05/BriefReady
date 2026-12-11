@@ -262,7 +262,32 @@ There is no automated GDPR export/erasure workflow yet (see limitations).
 
 ---
 
-## 6. Known limitations (stated honestly)
+## 6. Team member contributions
+
+| Member | Role | Key contributions (Round 2) |
+|--------|------|-----------------------------|
+| Guhan | Full-stack lead | Backend architecture (FastAPI, SQLAlchemy, Alembic), auth & audit systems, AI analyzer (rule-based fallback + OpenAI path), evaluation harness, Docker/Render deployment, portal hardening, migration consolidation, test suite expansion |
+| *(Solo project)* | — | All design, implementation, documentation, and submission materials completed by the single team member |
+
+> The project is a solo entry; the table above reflects the single contributor's work across all areas.
+
+---
+
+## 7. User testing & structured feedback
+
+**Structured evaluation (automated, reproducible):**
+- **Gold set:** 26 hand-labelled briefs covering 8 project types (software, design, marketing, content, event, research, consulting, construction).
+- **Harness:** `backend/app/services/eval_harness.py` measures explicit-item recall (dates, budgets, roles, deliverables), quote-found rate, and questions-per-brief.
+- **Results (fallback mode):** 100% overall recall (157/157), 100% quote-found (216/216), 3–4 questions per brief (avg 3.04).
+- **Gate:** `backend/tests/test_eval_gold_set.py` runs the harness in CI/local test suite; failures block merges.
+
+**Live smoke test:** `scripts/smoke_round2.py` exercises the full API flow end-to-end (register → analyze → share → public answer → checklist persist → re-analysis → revoke → delete); all 24 checks pass against the running stack.
+
+**Real user testing:** Not yet conducted. The evaluation above is a synthetic, fallback-only regression baseline. Round 3 will include independent client requests with inter-annotator agreement.
+
+---
+
+## 8. Known limitations (stated honestly)
 
 - The demo URL is a **temporary Cloudflare quick tunnel**; it dies if the
   machine or process stops. The Render blueprint is the path to a permanent
@@ -286,7 +311,7 @@ There is no automated GDPR export/erasure workflow yet (see limitations).
 
 ---
 
-## 7. Three major Round 3 improvements
+## 9. Three major Round 3 improvements
 
 1. **Memory-aware, zero-credit elicitation.**
    Learn from a team's past projects which questions actually changed a brief,
@@ -310,7 +335,7 @@ There is no automated GDPR export/erasure workflow yet (see limitations).
 
 ---
 
-## 8. How to run locally
+## 10. How to run locally
 
 ```bash
 git clone https://github.com/Guhan05/BriefReady.git

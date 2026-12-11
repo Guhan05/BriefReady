@@ -3,7 +3,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R] /Count 7 >>
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R] /Count 8 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
@@ -562,7 +562,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 16 0 R >>
 endobj
 16 0 obj
-<< /Length 3788 >>
+<< /Length 3547 >>
 stream
 BT
 /F2 14 Tf
@@ -608,7 +608,84 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
-(6. Known limitations \(stated honestly\)) Tj
+(6. Team member contributions) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Member | Role | Key contributions \(Round 2\)) Tj
+0 -14 Td
+(Guhan | Full-stack lead | Backend architecture \(FastAPI, SQLAlchemy, Alembic\), auth & audit) Tj
+0 -14 Td
+(systems, AI analyzer \(rule-based fallback + OpenAI path\), evaluation harness, Docker/Render) Tj
+0 -14 Td
+(deployment, portal hardening, migration consolidation, test suite expansion) Tj
+0 -14 Td
+(\(Solo project\) | ? | All design, implementation, documentation, and submission materials) Tj
+0 -14 Td
+(completed by the single team member) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(The project is a solo entry; the table above reflects the single contributor's work across all) Tj
+0 -14 Td
+(areas.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(7. User testing & structured feedback) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Structured evaluation \(automated, reproducible\):) Tj
+0 -14 Td
+(- Gold set: 26 hand-labelled briefs covering 8 project types \(software, design, marketing,) Tj
+0 -14 Td
+(content, event, research, consulting, construction\).) Tj
+0 -14 Td
+(- Harness: backend/app/services/eval_harness.py measures explicit-item recall \(dates, budgets,) Tj
+0 -14 Td
+(roles, deliverables\), quote-found rate, and questions-per-brief.) Tj
+0 -14 Td
+(- Results \(fallback mode\): 100% overall recall \(157/157\), 100% quote-found \(216/216\), 3-4) Tj
+0 -14 Td
+(questions per brief \(avg 3.04\).) Tj
+0 -14 Td
+(- Gate: backend/tests/test_eval_gold_set.py runs the harness in CI/local test suite; failures) Tj
+0 -14 Td
+(block merges.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Live smoke test: scripts/smoke_round2.py exercises the full API flow end-to-end \(register ->) Tj
+0 -14 Td
+(analyze -> share -> public answer -> checklist persist -> re-analysis -> revoke -> delete\); all) Tj
+0 -14 Td
+(24 checks pass against the running stack.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 18 0 R >>
+endobj
+18 0 obj
+<< /Length 3378 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
+(Real user testing: Not yet conducted. The evaluation above is a synthetic, fallback-only) Tj
+0 -14 Td
+(regression baseline. Round 3 will include independent client requests with inter-annotator) Tj
+0 -14 Td
+(agreement.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(8. Known limitations \(stated honestly\)) Tj
 0 -14 Td
 () Tj
 0 -14 Td
@@ -652,7 +729,7 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
-(7. Three major Round 3 improvements) Tj
+(9. Three major Round 3 improvements) Tj
 0 -14 Td
 () Tj
 0 -14 Td
@@ -664,19 +741,6 @@ BT
 0 -14 Td
 (   index \(e.g. quantised open-weights model\) so analysis works offline with no) Tj
 0 -14 Td
-ET
-endstream
-endobj
-17 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 18 0 R >>
-endobj
-18 0 obj
-<< /Length 1912 >>
-stream
-BT
-/F2 14 Tf
-50 760 Td
-/F1 9 Tf
 (   API credits, and evaluate it on independently written, real client requests) Tj
 0 -14 Td
 (   with inter-annotator agreement.) Tj
@@ -709,7 +773,20 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
-(8. How to run locally) Tj
+ET
+endstream
+endobj
+19 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 20 0 R >>
+endobj
+20 0 obj
+<< /Length 892 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
+(10. How to run locally) Tj
 0 -14 Td
 () Tj
 0 -14 Td
@@ -749,28 +826,30 @@ ET
 endstream
 endobj
 xref
-0 19
+0 21
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000155 00000 n 
-0000000225 00000 n 
-0000000300 00000 n 
-0000000436 00000 n 
-0000003519 00000 n 
-0000003655 00000 n 
-0000007068 00000 n 
-0000007205 00000 n 
-0000010246 00000 n 
-0000010384 00000 n 
-0000013883 00000 n 
-0000014021 00000 n 
-0000017421 00000 n 
-0000017559 00000 n 
-0000021400 00000 n 
-0000021538 00000 n 
+0000000162 00000 n 
+0000000232 00000 n 
+0000000307 00000 n 
+0000000443 00000 n 
+0000003526 00000 n 
+0000003662 00000 n 
+0000007075 00000 n 
+0000007212 00000 n 
+0000010253 00000 n 
+0000010391 00000 n 
+0000013890 00000 n 
+0000014028 00000 n 
+0000017428 00000 n 
+0000017566 00000 n 
+0000021166 00000 n 
+0000021304 00000 n 
+0000024735 00000 n 
+0000024873 00000 n 
 trailer
-<< /Size 19 /Root 1 0 R >>
+<< /Size 21 /Root 1 0 R >>
 startxref
-23503
+25817
 %%EOF
