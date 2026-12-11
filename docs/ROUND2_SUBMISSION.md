@@ -179,6 +179,74 @@ written client requests and inter-annotator agreement.
 | AI | OpenAI `gpt-4o-mini` code path + deterministic rule-based fallback |
 | Deploy | Docker Compose locally; Render blueprint for public hosting |
 
+### Architecture diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT (Browser)                               │
+│  ┌──────────────────────────┐         ┌────────────────────────────────┐   │
+│  │  Owner App (React SPA)   │         │  Client Portal (/public/:token)│   │
+│  │  • Dashboard / Projects  │         │  • Read questions              │   │
+│  │  • Create / Analyze      │         │  • Submit answers              │   │
+│  │  • Edit Brief / Checklist│         │  • No auth required            │   │
+│  │  • Export (PDF/DOCX/MD)  │         └──────────────┬─────────────────┘   │
+│  └──────────────┬───────────┘                        │                     │
+│                 │ HTTPS / relative /api/v1           │ HTTPS               │
+└─────────────────┼────────────────────────────────────┼─────────────────────┘
+                  │                                    │
+        ┌─────────┴─────────┐              ┌───────────┴───────────┐
+        │   NGINX (Frontend) │              │   NGINX (Frontend)    │
+        │   • Serves SPA     │              │   • Serves Portal SPA │
+        │   • /api/v1/* →    │              │   • /public/* →       │
+        │     Backend        │              │     Backend           │
+        │   • /public/* →    │              │   • X-Robots-Tag:     │
+        │     Backend +      │              │     noindex, nofollow │
+        │     noindex header │              │   • robots.txt Disallow│
+        └─────────┬─────────┘              └───────────┬───────────┘
+                  │                                    │
+                  │         ┌──────────────────────────┘
+                  │         │
+                  ▼         ▼
+        ┌─────────────────────────────────────────────────────────────┐
+        │                    FASTAPI BACKEND (uvicorn)                │
+        │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐  │
+        │  │  Auth Routes │  │ Project Rtes │  │   Public Routes  │  │
+        │  │  • register  │  │  • CRUD      │  │  • GET /public/  │  │
+        │  │  • login     │  │  • analyze   │  │    {token}       │  │
+        │  │  • JWT       │  │  • share     │  │  • PATCH /public/│  │
+        │  │  • rate lim  │  │  • checklist │  │    {token}/q/{id}│  │
+        │  └──────┬───────┘  │  • stats     │  │  • rate lim      │  │
+        │         │         │  • export    │  │  • audit log     │  │
+        │         │         └──────┬───────┘  └────────┬─────────┘  │
+        │         │                │                   │            │
+        │         ▼                ▼                   ▼            │
+        │  ┌─────────────────────────────────────────────────────┐  │
+        │  │              SERVICES LAYER                         │  │
+        │  │  • AuthService       • ProjectService               │  │
+        │  │  • AIAnalyzer        • AuditService                 │  │
+        │  │  • FileProcessor     • EvalHarness                  │  │
+        │  └──────────────────────┬──────────────────────────────┘  │
+        │                         │                                 │
+        │         ┌───────────────┼───────────────┐                 │
+        │         ▼               ▼               ▼                 │
+        │  ┌────────────┐  ┌────────────┐  ┌──────────────┐        │
+        │  │ PostgreSQL │  │  Uploads   │  │  OpenAI API  │        │
+        │  │  (asyncpg) │  │  (local/   │  │  (optional;  │        │
+        │  │  users,    │  │   volume)  │  │   gpt-4o-    │        │
+        │  │  projects, │  │  source    │  │   mini)      │        │
+        │  │  briefs,   │  │  files     │  │  AI_MODE=    │        │
+        │  │  clarif.,  │  │            │  │  fallback    │        │
+        │  │  audits    │  │            │  │              │        │
+        │  └────────────┘  └────────────┘  └──────────────┘        │
+        └─────────────────────────────────────────────────────────────┘
+```
+
+**Key flows**
+1. **Owner flow:** SPA → `/api/v1/projects` → `analyze` (AIAnalyzer) → `share` (creates token) → `export`
+2. **Client flow:** `/public/:token` (no auth) → `/api/v1/public/{token}` → answer question → audited
+3. **Re-analysis:** Preserves answered/user questions; replaces only unresolved AI questions
+4. **Checklist:** Debounced `PATCH /brief/checklist` → `Brief.checklist` JSON → survives regeneration
+
 ### Notable implementation decisions
 - **Grounded analysis.** The analyzer forbids inventing facts, requires
   `<To be confirmed>` for unknowns, and verifies every stored quote against the

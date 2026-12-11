@@ -3,7 +3,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R] /Count 8 >>
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R 21 0 R] /Count 9 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
@@ -344,7 +344,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
 endobj
 12 0 obj
-<< /Length 3446 >>
+<< /Length 3589 >>
 stream
 BT
 /F2 14 Tf
@@ -396,6 +396,153 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
+(Architecture diagram) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(    ???????????????????????????????????????????????????????????????????????????????) Tj
+0 -14 Td
+(    ?                              CLIENT \(Browser\)                               ?) Tj
+0 -14 Td
+(    ?  ????????????????????????????         ??????????????????????????????????   ?) Tj
+0 -14 Td
+(    ?  ?  Owner App \(React SPA\)   ?         ?  Client Portal \(/public/:token\)?   ?) Tj
+0 -14 Td
+(    ?  ?  ? Dashboard / Projects  ?         ?  ? Read questions              ?   ?) Tj
+0 -14 Td
+(    ?  ?  ? Create / Analyze      ?         ?  ? Submit answers              ?   ?) Tj
+0 -14 Td
+(    ?  ?  ? Edit Brief / Checklist?         ?  ? No auth required            ?   ?) Tj
+0 -14 Td
+(    ?  ?  ? Export \(PDF/DOCX/MD\)  ?         ??????????????????????????????????   ?) Tj
+0 -14 Td
+(    ?  ????????????????????????????                        ?                     ?) Tj
+0 -14 Td
+(    ?                 ? HTTPS / relative /api/v1           ? HTTPS               ?) Tj
+0 -14 Td
+(    ??????????????????????????????????????????????????????????????????????????????) Tj
+0 -14 Td
+(                      ?                                    ?) Tj
+0 -14 Td
+(            ?????????????????????              ?????????????????????????) Tj
+0 -14 Td
+(            ?   NGINX \(Frontend\) ?              ?   NGINX \(Frontend\)    ?) Tj
+0 -14 Td
+(            ?   ? Serves SPA     ?              ?   ? Serves Portal SPA ?) Tj
+0 -14 Td
+(            ?   ? /api/v1/* ?    ?              ?   ? /public/* ?       ?) Tj
+0 -14 Td
+(            ?     Backend        ?              ?     Backend           ?) Tj
+0 -14 Td
+(            ?   ? /public/* ?    ?              ?   ? X-Robots-Tag:     ?) Tj
+0 -14 Td
+(            ?     Backend +      ?              ?     noindex, nofollow ?) Tj
+0 -14 Td
+(            ?     noindex header ?              ?   ? robots.txt Disallow?) Tj
+0 -14 Td
+(            ?????????????????????              ?????????????????????????) Tj
+0 -14 Td
+(                      ?                                    ?) Tj
+0 -14 Td
+(                      ?         ????????????????????????????) Tj
+0 -14 Td
+ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 3913 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
+(                      ?         ?) Tj
+0 -14 Td
+(                      ?         ?) Tj
+0 -14 Td
+(            ???????????????????????????????????????????????????????????????) Tj
+0 -14 Td
+(            ?                    FASTAPI BACKEND \(uvicorn\)                ?) Tj
+0 -14 Td
+(            ?  ????????????????  ????????????????  ????????????????????  ?) Tj
+0 -14 Td
+(            ?  ?  Auth Routes ?  ? Project Rtes ?  ?   Public Routes  ?  ?) Tj
+0 -14 Td
+(            ?  ?  ? register  ?  ?  ? CRUD      ?  ?  ? GET /public/  ?  ?) Tj
+0 -14 Td
+(            ?  ?  ? login     ?  ?  ? analyze   ?  ?    {token}       ?  ?) Tj
+0 -14 Td
+(            ?  ?  ? JWT       ?  ?  ? share     ?  ?  ? PATCH /public/?  ?) Tj
+0 -14 Td
+(            ?  ?  ? rate lim  ?  ?  ? checklist ?  ?    {token}/q/{id}?  ?) Tj
+0 -14 Td
+(            ?  ????????????????  ?  ? stats     ?  ?  ? rate lim      ?  ?) Tj
+0 -14 Td
+(            ?         ?         ?  ? export    ?  ?  ? audit log     ?  ?) Tj
+0 -14 Td
+(            ?         ?         ????????????????  ????????????????????  ?) Tj
+0 -14 Td
+(            ?         ?                ?                   ?            ?) Tj
+0 -14 Td
+(            ?         ?                ?                   ?            ?) Tj
+0 -14 Td
+(            ?  ???????????????????????????????????????????????????????  ?) Tj
+0 -14 Td
+(            ?  ?              SERVICES LAYER                         ?  ?) Tj
+0 -14 Td
+(            ?  ?  ? AuthService       ? ProjectService               ?  ?) Tj
+0 -14 Td
+(            ?  ?  ? AIAnalyzer        ? AuditService                 ?  ?) Tj
+0 -14 Td
+(            ?  ?  ? FileProcessor     ? EvalHarness                  ?  ?) Tj
+0 -14 Td
+(            ?  ???????????????????????????????????????????????????????  ?) Tj
+0 -14 Td
+(            ?                         ?                                 ?) Tj
+0 -14 Td
+(            ?         ?????????????????????????????????                 ?) Tj
+0 -14 Td
+(            ?         ?               ?               ?                 ?) Tj
+0 -14 Td
+(            ?  ??????????????  ??????????????  ????????????????        ?) Tj
+0 -14 Td
+(            ?  ? PostgreSQL ?  ?  Uploads   ?  ?  OpenAI API  ?        ?) Tj
+0 -14 Td
+(            ?  ?  \(asyncpg\) ?  ?  \(local/   ?  ?  \(optional;  ?        ?) Tj
+0 -14 Td
+(            ?  ?  users,    ?  ?   volume\)  ?  ?   gpt-4o-    ?        ?) Tj
+0 -14 Td
+(            ?  ?  projects, ?  ?  source    ?  ?   mini\)      ?        ?) Tj
+0 -14 Td
+(            ?  ?  briefs,   ?  ?  files     ?  ?  AI_MODE=    ?        ?) Tj
+0 -14 Td
+(            ?  ?  clarif.,  ?  ?            ?  ?  fallback    ?        ?) Tj
+0 -14 Td
+(            ?  ?  audits    ?  ?            ?  ?              ?        ?) Tj
+0 -14 Td
+(            ?  ??????????????  ??????????????  ????????????????        ?) Tj
+0 -14 Td
+(            ???????????????????????????????????????????????????????????????) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(Key flows) Tj
+0 -14 Td
+(1. Owner flow: SPA -> /api/v1/projects -> analyze \(AIAnalyzer\) -> share \(creates token\) ->) Tj
+0 -14 Td
+(export) Tj
+0 -14 Td
+(2. Client flow: /public/:token \(no auth\) -> /api/v1/public/{token} -> answer question -> audited) Tj
+0 -14 Td
+(3. Re-analysis: Preserves answered/user questions; replaces only unresolved AI questions) Tj
+0 -14 Td
+(4. Checklist: Debounced PATCH /brief/checklist -> Brief.checklist JSON -> survives regeneration) Tj
+0 -14 Td
+() Tj
+0 -14 Td
 (Notable implementation decisions) Tj
 0 -14 Td
 (- Grounded analysis. The analyzer forbids inventing facts, requires) Tj
@@ -408,6 +555,19 @@ BT
 0 -14 Td
 (  quote; that is fixed\).) Tj
 0 -14 Td
+ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 16 0 R >>
+endobj
+16 0 obj
+<< /Length 3511 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
 (- Graceful degradation. OpenAI failures \(quota, bad key, model access\) are) Tj
 0 -14 Td
 (  caught and turned into a rule-based analysis with a user-visible explanation,) Tj
@@ -446,19 +606,6 @@ BT
 0 -14 Td
 (  nginx adds the header for /public/; robots.txt disallows /public/.) Tj
 0 -14 Td
-ET
-endstream
-endobj
-13 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
-endobj
-14 0 obj
-<< /Length 3347 >>
-stream
-BT
-/F2 14 Tf
-50 760 Td
-/F1 9 Tf
 (- Security hardening. Production refuses to boot without a strong) Tj
 0 -14 Td
 (  SECRET_KEY; uploads are size-capped and extension-allowlisted; CORS is an) Tj
@@ -517,6 +664,19 @@ BT
 0 -14 Td
 (Tests) Tj
 0 -14 Td
+ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 18 0 R >>
+endobj
+18 0 obj
+<< /Length 3702 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
 (- Backend pytest: 23 passed in Docker \(python -m pytest -q\), including) Tj
 0 -14 Td
 (  the gold-set evaluation gate.) Tj
@@ -555,19 +715,6 @@ BT
 0 -14 Td
 (Client portal "coming in Round 2" | Real magic-link portal with expiry, rotation, revocation,) Tj
 0 -14 Td
-ET
-endstream
-endobj
-15 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 16 0 R >>
-endobj
-16 0 obj
-<< /Length 3547 >>
-stream
-BT
-/F2 14 Tf
-50 760 Td
-/F1 9 Tf
 (scoping and noindex | Judges must be able to test without accounts; the portal must be safe to) Tj
 0 -14 Td
 (expose) Tj
@@ -626,6 +773,19 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
+ET
+endstream
+endobj
+19 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 20 0 R >>
+endobj
+20 0 obj
+<< /Length 3316 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
 (The project is a solo entry; the table above reflects the single contributor's work across all) Tj
 0 -14 Td
 (areas.) Tj
@@ -664,19 +824,6 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
-ET
-endstream
-endobj
-17 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 18 0 R >>
-endobj
-18 0 obj
-<< /Length 3378 >>
-stream
-BT
-/F2 14 Tf
-50 760 Td
-/F1 9 Tf
 (Real user testing: Not yet conducted. The evaluation above is a synthetic, fallback-only) Tj
 0 -14 Td
 (regression baseline. Round 3 will include independent client requests with inter-annotator) Tj
@@ -735,6 +882,19 @@ BT
 0 -14 Td
 (1. Memory-aware, zero-credit elicitation.) Tj
 0 -14 Td
+ET
+endstream
+endobj
+21 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 22 0 R >>
+endobj
+22 0 obj
+<< /Length 2194 >>
+stream
+BT
+/F2 14 Tf
+50 760 Td
+/F1 9 Tf
 (   Learn from a team's past projects which questions actually changed a brief,) Tj
 0 -14 Td
 (   rank them, and reuse confirmed answers. Add a small local model / embedding) Tj
@@ -773,19 +933,6 @@ BT
 0 -14 Td
 () Tj
 0 -14 Td
-ET
-endstream
-endobj
-19 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 20 0 R >>
-endobj
-20 0 obj
-<< /Length 892 >>
-stream
-BT
-/F2 14 Tf
-50 760 Td
-/F1 9 Tf
 (10. How to run locally) Tj
 0 -14 Td
 () Tj
@@ -826,30 +973,32 @@ ET
 endstream
 endobj
 xref
-0 21
+0 23
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000162 00000 n 
-0000000232 00000 n 
-0000000307 00000 n 
-0000000443 00000 n 
-0000003525 00000 n 
-0000003661 00000 n 
-0000007074 00000 n 
-0000007211 00000 n 
-0000010252 00000 n 
-0000010390 00000 n 
-0000013889 00000 n 
-0000014027 00000 n 
-0000017427 00000 n 
-0000017565 00000 n 
-0000021165 00000 n 
-0000021303 00000 n 
-0000024734 00000 n 
-0000024872 00000 n 
+0000000169 00000 n 
+0000000239 00000 n 
+0000000314 00000 n 
+0000000450 00000 n 
+0000003532 00000 n 
+0000003668 00000 n 
+0000007081 00000 n 
+0000007218 00000 n 
+0000010259 00000 n 
+0000010397 00000 n 
+0000014039 00000 n 
+0000014177 00000 n 
+0000018143 00000 n 
+0000018281 00000 n 
+0000021845 00000 n 
+0000021983 00000 n 
+0000025738 00000 n 
+0000025876 00000 n 
+0000029245 00000 n 
+0000029383 00000 n 
 trailer
-<< /Size 21 /Root 1 0 R >>
+<< /Size 23 /Root 1 0 R >>
 startxref
-25816
+31630
 %%EOF
